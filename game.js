@@ -1,3 +1,4 @@
+import {network} from './online.js'
 import {strikePose} from './melee.js'
 import {grow,loadAge,saveAge} from './growth.js'
 import {wildlife} from './wildlife.js'
@@ -73,11 +74,97 @@ const inventory=forage(scene,fruit,trees,p,(kind,value)=>{
 const actor={p,hand:inventory,get d(){return hero},get yaw(){return facing},get tree(){return air||climb||hang||perch},
  get health(){return health},hurt(amount){health=max(0,health-amount);flash('Hit · −'+amount+' health')}}
 const troop=wildlife(make,cast,trees,fruit,inventory,p,flash,actor)
+const peers=new Map(),resources=[...fruit,...inventory.sources]
+let snapshot=null
+const net=network(()=>[[...keys],yaw,pitch],data=>{
+ const previous=snapshot
+ snapshot=data
+ const [time,,me,own,near,npcs,hidden,items]=data
+ clock=time
+ if(id!==me[1])choose(me[1])
+ ;[[health,food,water,energy,poison],,mood,picked,rushUntil,senseUntil,notice,noticeUntil]=own
+ actions.timers.splice(0,5,...own[1])
+ perch=trees[own[8]]
+ ;[,,,,,,hero.age,air,,,travel,vertical,,hero.strike,catching]=me
+ grow(hero,0)
+ climb=trees[me[8]]
+ hang=gripState(me)
+ inventory.sync(me[12],time)
+ resources.forEach(f=>f.ready=0)
+ for(const i of hidden)resources[i].ready=time+1
+ const loose=inventory.loose
+ while(loose.length>items.length)loose.pop().mesh.dispose()
+ items.forEach(([kind,x,y,z,flying,expires],i)=>{
+  if(loose[i]?.kind!==kind){
+   loose[i]?.mesh.dispose()
+   loose[i]={kind,mesh:inventory.create(kind)}
+  }
+  Object.assign(loose[i],{x,y,z,flying,expires})
+  loose[i].mesh.position.set(x,y,z)
+ })
+ npcs.forEach((v,i)=>{
+  if(!v){npcs[i]=previous[5][i];return}
+  const a=troop.animals[i]
+  a.d.age=v[12]
+  ;[,,,,a.mode,a.health,,a.travel,a.vertical,a.hurt,a.d.strike]=v
+  a.tree=trees[v[6]];a.hand.sync(v[11],time)
+ })
+ for(const [key,b] of peers){
+  if(!near.some(v=>v[0]===key&&v[1]===b.id)){
+   b.hand.reset()
+   for(const mesh of b.d.base.getChildMeshes())shadows.removeShadowCaster(mesh,false)
+   b.d.base.dispose();peers.delete(key)
+  }
+ }
+ for(const v of near){
+  const [key,i,x,y,z]=v
+  if(!peers.has(key)){
+   const d={...make(i),walk:cast[i].walk,run:cast[i].run,scale:cast[i].baseSize,age:v[6]}
+   for(const m of d.tail)m.origin=m.position.clone()
+   const pos=new V(x,y,z)
+   peers.set(key,{id:i,d,p:pos,yaw:v[5],hand:inventory.hands(pos,()=>{})})
+  }
+  const b=peers.get(key)
+  b.target=v;b.d.age=v[6];grow(b.d,0);b.d.strike=v[13];b.hand.sync(v[12],time)
+ }
+})
+function gripState(v){return v[9]&&{...v[9],tree:trees[v[9].tree]}}
+function onlineStep(dt){
+ if(!snapshot||!dt)return
+ clock=min(clock+dt,snapshot[0]+.15)
+ yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*2
+ const ease=1-Math.exp(-dt*18)
+ function follow(pos,v,i,rot,d,index,onGround,local=false){
+  const goal=new V(v[i],v[i+1],v[i+2]),diff=v[i+3]-rot
+  const dist=V.Distance(pos,goal)
+  V.LerpToRef(pos,goal,dist>3?1:ease,pos)
+  rot+=atan2(sin(diff),cos(diff))*ease
+  advance(d,index,dt,dist>3?0:dist*ease,onGround,local?yaw:rot,rot,local?pitch:0)
+  return rot
+ }
+ facing=follow(p,snapshot[2],2,facing,hero,id,!air&&!hang&&!climb,true)
+ troop.animals.forEach((a,i)=>{
+  a.yaw=follow(a.p,snapshot[5][i],0,a.yaw,a.d,a.id,true)
+  grow(a.d,0)
+ })
+ for(const {d,id,p:pos,hand,target:v} of peers.values()){
+  const b=peers.get(v[0]),tree=trees[v[8]],grip=gripState(v)
+  b.yaw=follow(pos,v,2,b.yaw,d,id,!v[7]&&!tree&&!grip)
+  d.base.position.copyFrom(pos)
+  if(!v[7]&&!tree&&!grip&&pos.y<0)d.base.position.y-=d.scale*5
+  d.base.rotation.set(0,b.yaw,grip?.angle||0)
+  animate(d,id,clock,v[7],v[14],!!(tree||grip),v[10])
+  climbingPose(d,id,pos,b.yaw,tree,grip,v[10],v[11])
+  if(!tree&&!grip&&!hand.item)strikePose(d,clock)
+  hand.pose(d,!!(tree||grip))
+ }
+}
 function flash(text){
  notice=text;noticeUntil=clock+1.45
 }
 function useSkill(i){
  if(!$('atlas').hidden)return
+ if(net.online())return net.send('Digit'+(i+1))
  const result=actions.activate(i,clock,energy,()=>{
   if(i<=1){
    if(air||hang||climb||leap>0)return 'Start from solid ground'
@@ -127,16 +214,16 @@ function survival(dt,moving){
  }
 }
 let nextSave=10
-window.addEventListener('pagehide',()=>saveAge(id,hero))
+window.addEventListener('pagehide',()=>!snapshot&&!net.online()&&saveAge(id,hero))
 function choose(i){
- if(hero)saveAge(id,hero)
+ if(hero&&!net.online())saveAge(id,hero)
  id=i;hero=cast[i]
  advance(hero,id,0,0,false,yaw,facing,pitch)
  for(const g of hero.grips)g.anchor=null
  cast.forEach((d,j)=>{d.base.setEnabled(i===j);buttons[j].classList.toggle('on',i===j)})
 
 }
-buttons.forEach((b,i)=>b.onclick=()=>{choose(i);capture()})
+buttons.forEach((b,i)=>b.onclick=()=>{if(net.online())net.send('Key'+'ZXCV'[i]);else choose(i);capture()})
 choose(0)
 function nearest(){
  return trees.find(t=>p.y<t.top-.01&&hypot(t.x-p.x,t.z-p.z)<2.05)
@@ -213,7 +300,8 @@ function strike(){
 }
 canvas.onpointerdown=e=>{
  if(e.button===0&&$('atlas').hidden){
-  if(inventory.item)inventory.toss(yaw,pitch)
+  if(net.online()){if(locked()||inventory.item)net.send('click')}
+  else if(inventory.item)inventory.toss(yaw,pitch)
   else if(locked())strike()
  }
  if(!locked()){canvas.setPointerCapture(e.pointerId);capture()}
@@ -223,9 +311,11 @@ canvas.onmousemove=e=>{
 }
 canvas.onwheel=e=>zoom=clamp(zoom+e.deltaY*.004,2.6,8)
 window.onkeydown=e=>{
+ if($('lobby').open)return
  if(e.code==='Space')e.preventDefault()
  if(e.repeat)return
  keys.add(e.code)
+ if(net.online()&&e.code!=='KeyM'&&e.code!=='Escape')return net.send(e.code)
  if(/^Digit[1-5]$/.test(e.code))useSkill(+e.code.slice(-1)-1)
  if(/^Key[ZXCV]$/.test(e.code))choose('ZXCV'.indexOf(e.code[3]))
  if(e.code==='Space')jump()
@@ -404,7 +494,8 @@ pose();view();hud()
 await scene.whenReadyAsync()
 engine.runRenderLoop(()=>{
  let dt=min(engine.getDeltaTime()/1000,.1)
- while(dt>0){const h=min(dt,1/90);step(h);dt-=h}
+ if(net.online())onlineStep(dt)
+ else while(dt>0){const h=min(dt,1/90);step(h);dt-=h}
  pose();view();hud();scene.render()
 })
 if(import.meta.env.DEV)window.simian=()=>({id,age:hero.age,scale:hero.scale,biome:biome(p.x,p.z),x:p.x,y:p.y,z:p.z,energy,food,health,water,poison,item:inventory.item,climbing:!!climb,hanging:!!hang,tree:(hang?.tree||climb||perch)?.x,mood,picked,clock})

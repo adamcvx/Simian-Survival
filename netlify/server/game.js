@@ -8,7 +8,7 @@ import {spawn,cast,body} from './player.js'
 
 export function game(store){
  const capacity=128, players=new Map(), pending=new Set(),writes=new Map()
- const sockets=new WebSocketServer({noServer:true,maxPayload:768,perMessageDeflate:false})
+ const sockets=new WebSocketServer({noServer:true,maxPayload:768,perMessageDeflate:{threshold:256,zlibDeflateOptions:{level:2,memLevel:5}}})
  let slot=0,time=0,interval,frame=0,last,world
  const server=createServer(async(req,res)=>{
   if(req.url!=='/world/status'){res.writeHead(404);res.end();return}
@@ -97,15 +97,18 @@ export function game(store){
   if(frame%3)return
   const pack=v=>JSON.stringify(v,(_,n)=>typeof n==='number'?Math.round(n*1000)/1000:n)
   const poses=all.map(m=>pack(m.pose()))
-  const npc=pack(troop.animals.map(a=>[a.p.x,a.p.y,a.p.z,a.yaw,a.mode,a.health,trees.indexOf(a.tree),a.travel,a.vertical,a.hurt,a.d.strike,a.hand.snapshot()]))
+  const npc=troop.animals.map(a=>pack([a.p.x,a.p.y,a.p.z,a.yaw,a.mode,a.health,trees.indexOf(a.tree),a.travel,a.vertical,a.hurt,a.d.strike,a.hand.snapshot(),a.d.age]))
   const hidden=[]
   food.forEach((f,i)=>{if(f.ready>time)hidden.push(i)})
   const items=pack(inventory.loose.map(f=>[f.kind,...f.mesh.position.asArray(),!!f.flying,f.expires]))
-  const tail=','+npc+','+pack(hidden)+','+items+']'
+  const tail=','+pack(hidden)+','+items+']'
   all.forEach((m,i)=>{
    if(m.ws.readyState!==1||m.ws.bufferedAmount>64000)return
    const near=poses.filter((_,j)=>j!==i&&V.DistanceSquared(m.actor.p,actors[j].p)<32**2)
-   m.ws.send('['+time+','+all.length+','+poses[i]+','+pack(m.own())+',['+near.join(',')+']'+tail)
+   // Refresh distant map markers once per second. Send nearby animations at 10 Hz.
+   const wild=!m.synced||frame%30===0?npc:npc.map((v,j)=>V.DistanceSquared(m.actor.p,troop.animals[j].p)<34**2?v:'null')
+   m.synced=true
+   m.ws.send('['+time+','+all.length+','+poses[i]+','+pack(m.own())+',['+near.join(',')+'],['+wild.join(',')+']'+tail)
   })
  }
  return server

@@ -4,5 +4,8 @@
 [build.environment]
   NODE_VERSION = "24"
 
+[server]
+  path = ["/world/*"]
+
 [server.scale]
   max = 1

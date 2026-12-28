@@ -29,3 +29,13 @@ Press M to see the ten regions and eight home ranges. Dashed circles mark troop 
 Each playable species grows from infant to juvenile at 25%, subadult at 65% and adult at 100%. Reaching adulthood takes 48 hours of active simulation. Progress saves locally for each species every ten seconds, on switching and on leaving the page. Wild troops grow during play and reset on reload.
 
 With the mouse captured and hands empty, left-click or press R to strike a nearby simian on the ground. A strike costs 6 stamina. Face the target through the wind-up. Carrying food changes left-click to throw. Wild adults can retaliate. Leave their territory to break contact.
+
+## Shared forest
+
+Use [Play online](https://simian-survival.netlify.app/?join) to register and confirm your email. Escape releases the mouse. Use Leave to return to solo play. Online progress is separate from the local species saves.
+
+Netlify builds main with npm run build. Only /world/* reaches the single Netlify Server instance. The multiplayer client uses one same-origin WebSocket at /world/play and no gameplay HTTP polling. The server verifies Identity before joining, simulates movement and combat at 30 Hz, and sends compressed snapshots at 10 Hz with a 32-unit player visibility radius. The server accepts 128 accounts. GET /world/status reports initialization and population.
+
+Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in production Functions scope only. Growth, species, ground position, survival stats and skill cooldowns checkpoint approximately every 30 seconds and at disconnect. Tree grips, carried items, wildlife and loose drops are session state. A server restart can lose the last partial checkpoint and resets the forest. Deployments can briefly overlap.
+
+Run node multiplayer.test.mjs for the 100-socket local test. With the dev server running, node online.test.mjs checks replication in two Chrome sessions. Both use isolated in-memory test accounts.

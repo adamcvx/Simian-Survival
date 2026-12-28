@@ -11,8 +11,9 @@ const connect=id=>new WebSocket(url,{origin,headers:id?{'x-player':String(id)}:{
 assert.equal((await once(connect(),'close'))[0],4401)
 const clients=Array.from({length:100},(_,i)=>{
  const socket=connect(i+1)
- socket.frames=0
+ socket.frames=0;socket.startBytes=0
  socket.on('message',raw=>{
+  if(!socket.startBytes)socket.startBytes=socket._socket.bytesRead
   const [time,count,me,,near]=JSON.parse(raw)
   if(count===100&&near.length===99)socket.frames++
   socket.me=me
@@ -25,6 +26,7 @@ await new Promise(r=>setTimeout(r,6500))
 clearInterval(timer)
 const min=Math.min(...clients.map(c=>c.frames))
 console.log('100 clients, minimum snapshots with 99 peers',min)
+console.log('Average downstream kB/s per player',clients.reduce((sum,c)=>sum+c._socket.bytesRead-c.startBytes,0)/650000)
 assert(min>=45)
 assert(clients.every(c=>c.me[6]>0))
 await Promise.all(clients.map(c=>{c.close();return once(c,'close')}))

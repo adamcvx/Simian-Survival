@@ -24,4 +24,29 @@ button:hover{background:#365643}button.on{background:#ffcf7a;color:#162e25}
 <div hidden id="dot"></div><div id="prompt"></div>
 <canvas id="atlas" width="644" height="644" hidden></canvas><div id="actions" class="combat" aria-label="Survival skills"></div><div id="help">WASD Move · Shift Run · Space Jump · E Grip / Eat · F Take / Drop / Drink · LMB Strike / Throw · M Map · Esc Cursor</div>
 </div>
+<button id="network">Play online</button>
+<dialog id="lobby">
+ <button id="closeLobby" aria-label="Close">×</button>
+ <small>SIMIAN SURVIVAL</small>
+ <h2>Shared forest</h2>
+ <form id="account">
+  <label>Email<input required autocomplete="email" id="mail" type="email"></label>
+  <label>Password<input required autocomplete="current-password" id="pass" minlength="8" type="password"></label>
+  <button class="on">Sign in &amp; play</button><button value="register">Register</button>
+ </form>
+ <div id="signed" hidden><button class="on" id="join">Join world</button><button id="signout">Sign out</button></div>
+ <p id="message" role="status"></p>
+</dialog>
+<style>
+#network,#lobby{background:#102820f5;border:1px solid #e2c68975;border-radius:10px;color:#fff4cf}
+#network{position:fixed;top:15px;right:14px;padding:11px 16px;color:#ffda8b}
+@media(max-width:740px){#network{top:62px}}
+#lobby{padding:28px;width:min(95vw,360px);box-shadow:0 20px 90px #0008}
+#lobby::backdrop{background:#07191288}
+#lobby small{color:#ffcf7a;letter-spacing:.18em}
+#lobby h2{margin:6px 0 22px;font-size:26px}
+#closeLobby{float:right;font-size:22px;margin:-12px}
+#lobby input{display:block;width:100%;margin:6px 0 16px;background:#213d35;border:1px solid #627e6a;color:white;padding:10px;border-radius:6px;font:inherit}
+#message{line-height:1.5;margin-bottom:0;color:#c7dcba}
+</style>
 <script type="module" src="./game.js"></script></body></html>
