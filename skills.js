@@ -1,6 +1,7 @@
+import {knows} from './knowledge.js'
 import {survivalHud} from './survival-hud.js'
 
-const skills=[
+export const skills=[
  ['Dash','#6ce3cd',8,12,'Burst forward for a short dash. Use on solid ground.',
   'M1 3h6v1H1zM0 6h7v1H0zM2 9h5v1H2zM7 1h3v2h2v2h2v3h-2v2h-2v2H7v-2h2V8h2V5H9V3H7zM14 1h3v2h2v2h2v3h-2v2h-2v2h-3v-2h2V8h2V5h-2V3h-2z'],
  ['Long Leap','#ffda7a',10,15,'Launch in your movement direction and reach for a branch. Start from ground or a perch.',
@@ -38,8 +39,10 @@ export function actionBar(use){
   render(stats){
    meters(stats)
    buttons.forEach((b,i)=>{
+    const locked=!knows(stats.book,i)
+    b.classList.toggle('locked',locked)
     const remaining=Math.max(0,timers[i]-stats.clock)
-    const label=remaining?String(Math.ceil(remaining)):''
+    const label=locked?'Learn · B':remaining?String(Math.ceil(remaining)):''
     const output=b.querySelector('output')
     if(output.textContent!==label)output.textContent=label
     b.classList.toggle('dim',remaining>0||stats.stamina<skills[i][3])

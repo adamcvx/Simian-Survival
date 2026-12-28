@@ -1,4 +1,4 @@
-import {roster,list,select} from './roster.js'
+import {roster,list,select,removeCharacter} from './roster.js'
 import {createServer} from 'node:http'
 import {WebSocketServer} from 'ws'
 import {grove} from '../../grove.js'
@@ -24,7 +24,7 @@ export function game(store){
   w.then(()=>{if(writes.get(uid)===w)writes.delete(uid)})
  }
  function init(){
-  const {trees,fruit}=grove(null),far=new V(999,0,999)
+  const {trees,fruit}=grove(null,null,false,true),far=new V(999,0,999)
   const inventory=forage(null,fruit,trees,far,()=>{})
   const troop=wildlife(body,cast,trees,fruit,inventory,far,()=>{},{health:0})
   inventory.onImpact((start,end,owner)=>{
@@ -56,38 +56,51 @@ export function game(store){
     await writes.get(uid)
     const account=roster(await store.load(uid))
     if(ws.readyState!==1)return
-    const choice=await new Promise(resolve=>{
+    let choice
+    do{
+     choice=await new Promise(resolve=>{
+     const closed=()=>{clearTimeout(timer);resolve(null)}
      const timer=setTimeout(()=>ws.close(4408,'Selection timed out'),300000)
-     ws.once('close',()=>{clearTimeout(timer);resolve(null)})
+     ws.once('close',closed)
      ws.once('message',raw=>{
-      clearTimeout(timer)
+      clearTimeout(timer);ws.off('close',closed)
       try{resolve(JSON.parse(raw.toString()))}catch{resolve(null)}
      })
      ws.send(JSON.stringify(list(account)))
     })
+     if(choice?.op!=='delete')break
+     if(!removeCharacter(account,choice))return ws.close(4400,'Deletion not confirmed')
+     await store.save(uid,account)
+     if(ws.readyState!==1)return
+    }while(true)
     const save=select(account,choice)
     if(!save)return ws.close(4400,'Invalid character selection')
     await store.save(uid,account)
     if(ws.readyState!==1)return
     world??=init()
-    const a=spawn(world.inventory,world.trees,time,save,++slot)
+    const a=spawn(world.inventory,world.trees,time,save,++slot,false,store.scenario)
     const checkpoint=a.save
     a.save=()=>{
      account.characters[account.last]={name:save.name,...checkpoint()}
      return structuredClone(account)
     }
-    a.ws=ws;a.last=Date.now();players.set(uid,a)
+    a.slot=slot;a.ws=ws;a.last=Date.now();players.set(uid,a)
     ws.on('close',()=>{
      players.delete(uid);a.actor.disconnected=true
      persist(uid,a)
      if(!players.size){clearInterval(interval);interval=null}
     })
     let tokens=60
+    a.ack=0;a.applied=time
     ws.on('message',raw=>{
      const now=Date.now()
      tokens=Math.min(60,tokens+(now-a.last)*.04);a.last=now
      if(--tokens<0)return ws.close(4429,'Input rate')
-     try{a.input(JSON.parse(raw.toString()))}catch{ws.close(4400,'Bad input')}
+     try{
+      const input=JSON.parse(raw.toString())
+      a.input(input)
+      if(Number.isSafeInteger(input[4])&&input[4]>a.ack){a.ack=input[4];a.applied=time}
+     }catch{ws.close(4400,'Bad input')}
     })
     if(!interval){last=performance.now();interval=setInterval(tick,1000/30)}
    }catch{ws.close(4510,'Connection failed')}
@@ -105,18 +118,20 @@ export function game(store){
    if(Date.now()-m.last>1000)m.keys.clear()
    if(Date.now()-m.last>90000)m.ws.terminate()
    m.step(dt)
+   m.mission?.step(dt)
    const a=m.actor
    if(a.pending&&time>=a.pending){
     a.pending=0
-    if(!a.tree&&!a.hand.item)troop.hit(a,time,actors)
+    if(!a.tree&&!a.hand.item&&!(store.scenario&&all.some(other=>other.mission.strike(a))))troop.hit(a,time,actors)
    }
    if(frame%900===0)persist(uid,m)
   }
   troop.step(dt,time)
   if(frame%3)return
   const pack=v=>JSON.stringify(v,(_,n)=>typeof n==='number'?Math.round(n*1000)/1000:n)
+  const extension=store.scenario?.snapshot(all)
   const poses=all.map(m=>pack(m.pose()))
-  const npc=troop.animals.map(a=>pack([a.p.x,a.p.y,a.p.z,a.yaw,a.mode,a.health,trees.indexOf(a.tree),a.travel,a.vertical,a.hurt,a.d.strike,a.hand.snapshot(),a.d.age]))
+  const npc=troop.animals.map(a=>pack([a.p.x,a.p.y,a.p.z,a.yaw,a.mode,a.health,trees.indexOf(a.tree),a.travel,a.vertical,a.hurt,a.d.strike,a.hand.snapshot(),a.d.age,...(a.hang?[[a.hang.x,a.hang.y,a.hang.z,a.hang.angle,a.hang.pull]]:[])]))
   const hidden=[]
   food.forEach((f,i)=>{if(f.ready>time)hidden.push(i)})
   const items=pack(inventory.loose.map(f=>[f.kind,...f.mesh.position.asArray(),!!f.flying,f.expires]))
@@ -127,7 +142,8 @@ export function game(store){
    // Refresh distant map markers once per second. Send nearby animations at 10 Hz.
    const wild=!m.synced||frame%30===0?npc:npc.map((v,j)=>V.DistanceSquared(m.actor.p,troop.animals[j].p)<34**2?v:'null')
    m.synced=true
-   m.ws.send('['+time+','+all.length+','+poses[i]+','+pack(m.own())+',['+near.join(',')+'],['+wild.join(',')+']'+tail)
+   const extra=extension?','+pack(m.mission.view())+','+pack(extension(m)):''
+   m.ws.send('['+time+','+all.length+','+poses[i]+','+pack([...m.own(),[m.ack,time-m.applied]])+',['+near.join(',')+'],['+wild.join(',')+']'+(extra?tail.slice(0,-1)+extra+']':tail))
   })
  }
  return server

@@ -1,3 +1,4 @@
+import {woodFloor} from './wood.js'
 import {Vector3 as V,Quaternion} from '@babylonjs/core/Maths/math.vector.js'
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js'
 import {Color3} from '@babylonjs/core/Maths/math.color.js'
@@ -155,8 +156,9 @@ export function forage(scene,fruit,trees,player,onConsume){
    let floor=ground(q.x,q.z)
    for(const t of trees){
     const x=q.x-t.x,z=q.z-t.z
-    if(abs(x)>3.6||abs(z)>3.6)continue
-    if(last>=t.top-.001&&onBranch(x,z))floor=max(floor,t.top)
+    if(abs(x)>5||abs(z)>6)continue
+    if(t.wood)floor=max(floor,woodFloor(t,x,z,last))
+    else if(last>=t.top-.001&&onBranch(x,z))floor=max(floor,t.top)
     if(q.y<t.top&&abs(x)<.96&&abs(z)<.96){
      if(abs(x)>abs(z))q.x=t.x+Math.sign(x||1)*.97
      else q.z=t.z+Math.sign(z||1)*.97
@@ -181,6 +183,7 @@ export function forage(scene,fruit,trees,player,onConsume){
   const grip=hero.grips.find(g=>g.hand&&g.s===arm.s)
   const wrist=gripping?grip.end:arm.end
   if(mesh.parent!==wrist)mesh.parent=wrist
+  mesh.setEnabled(true)
   mesh.scaling.setAll(kind==='water'?12:10)
   mesh.position.set(-.55,arm.pad+.85,1)
   if(gripping)return
@@ -195,8 +198,11 @@ export function forage(scene,fruit,trees,player,onConsume){
   }
   if(action){
    const bite=action==='eat'?ease(t/.44):ease((t-.39)/.48)
-   const mouth=new V(0,-2.8,7.7).rotateByQuaternionToRef(Quaternion.FromEulerVector(hero.head.rotation),new V())
+   const offset=hero.mouthOffset?.()??new V(0,-2.8,7.7)
+   if(hero.mouthOffset)offset.multiplyInPlace(hero.head.scaling)
+   const mouth=offset.rotateByQuaternionToRef(Quaternion.FromEulerVector(hero.head.rotation),new V())
    mouth.addInPlace(hero.head.position)
+   if(hero.mouthOffset)mouth.multiplyInPlace(hero.body.scaling)
    mouth.rotateByQuaternionToRef(hero.body.rotationQuaternion,mouth).addInPlace(hero.body.position)
    mouth.y-=arm.pad+.8;mouth.z-=1
    V.LerpToRef(goal,mouth,bite,goal)
@@ -214,7 +220,7 @@ export function forage(scene,fruit,trees,player,onConsume){
  sync(data,time){
   now=time
   if(!data)return reset()
-  if(held?.kind!==data[0]){reset();held={kind:data[0],mesh:create(data[0])}}
+  if(held?.kind!==data[0]){reset();held={kind:data[0],mesh:create(data[0])};held.mesh.setEnabled(false)}
   action=data[1];held.start=data[2];source=data[3]?V.FromArray(data[3]):null
  },interact,eat,step,pose,poop,toss,prompt,reset,get item(){return held?.kind},get busy(){return !!action}}
  }

@@ -39,3 +39,11 @@ Netlify builds main with npm run build. Only /world/* reaches the single Netlify
 Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in production Functions scope only. Growth, species, ground position, survival stats and skill cooldowns checkpoint approximately every 30 seconds and at disconnect. Tree grips, carried items, wildlife and loose drops are session state. A server restart can lose the last partial checkpoint and resets the forest. Deployments can briefly overlap.
 
 Run node multiplayer.test.mjs for the 100-socket local test. With the dev server running, node online.test.mjs checks replication in two Chrome sessions. Both use isolated in-memory test accounts.
+
+## Development playtest
+
+Run npm run playtest and visit http://127.0.0.1:5193/ for an isolated WebSocket world with in-memory characters. Use ?player=2 in a separate browser profile for a second local account. Restarting the test server clears these saves. No Identity, Turso or hosted services are used here. The standalone launcher continues to point to production.
+
+Press B to open the Skill Book. Dash and Defecate are innate. Learn Long Leap, Tree Rush, Fruit Sense and four passive abilities with Knowledge earned from quests, first visits, foraging and a rotating ten-minute event. Character deletion on the roster requires typing the name or DELETE for an unnamed legacy character.
+
+With the playtest server freshly started, node playtest.test.mjs uses temporary player 9 to test foraging, learning, reconnecting and deletion. node young.test.mjs renders the four age comparisons. Run npm test with npm run dev on port 5191 for delayed input, progression, roster, 100-client and two-browser checks.

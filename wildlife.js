@@ -1,3 +1,6 @@
+import {barkRadius,resolveTrunk,canGrip} from './bark.js'
+import {explore,treetop} from './canopy-ai.js'
+import {woodFloor} from './wood.js'
 import {disputes,strikePose} from './melee.js'
 import {grow} from './growth.js'
 import {Vector3 as V} from '@babylonjs/core/Maths/math.vector.js'
@@ -72,7 +75,10 @@ export function wildlife(make,cast,trees,fruit,inventory,player,flash,actor){
  const path=trails(trees)
  const food=[...fruit,...inventory.sources]
  const canopy=new Map()
- for(const t of trees)canopy.set(t.x+2.56+','+t.z,t)
+ for(const t of trees){
+  const f=t.wood?.fruit||{x:2.56,z:0}
+  canopy.set((t.x+f.x)+','+(t.z+f.z),t)
+ }
  const treeOf=f=>canopy.get(f.x+','+f.z)
  const animals=[]
  const homes=[[-12,6],[-28,17],[-23,-11],[5,6],[47,18],[-63,60],[-49,48],[44,1]].map(([x,z])=>({x,z,radius:12}))
@@ -81,8 +87,8 @@ export function wildlife(make,cast,trees,fruit,inventory,player,flash,actor){
   return [x+[-2,1,3,-1][slot],z+[0,3,-2,-3][slot]]
  })
  for(const [i,[x,z]] of starts.entries()){
-  const id=i%4,{name,scale,walk,run,climb}=cast[id]
-  const d={...make(id),name,scale,walk,run,climb}
+  const id=i%4,{name,scale,walk,run,climb,jump}=cast[id]
+  const d={...make(id),name,scale,walk,run,climb,jump}
   const slot=Math.floor(i/4)%4,group=id+4*Math.floor(i/16)
   d.age=[100,76,43,9][slot]
   grow(d,0)
@@ -134,10 +140,11 @@ export function wildlife(make,cast,trees,fruit,inventory,player,flash,actor){
   return false
  }
  function idle(a,wait=1+Math.random()*3){
-  a.mode='idle';a.wait=wait;a.route=[];a.target=null
+  a.visit=null;a.mode='idle';a.wait=wait;a.route=[];a.target=null
  }
  function plan(a,time){
   const {p}=a
+  a.visit=null
   if(a.water<52){
    a.route=path(p,null)
    if(a.route.length){a.mode='water';return}
@@ -145,6 +152,18 @@ export function wildlife(make,cast,trees,fruit,inventory,player,flash,actor){
   if(a.food>35&&dist(p,a.leader.p)>8&&follow(a))return
   const hungry=a.food<56
   const climb=!hungry&&Math.random()<.22
+  if(climb&&trees[0]?.wood){
+   const nearby=trees.filter(t=>dist(t,a.leader.p)<13&&dist(t,p)<14&&abs(t.x)<edge-2&&abs(t.z)<edge-2)
+   while(nearby.length){
+    const [t]=nearby.splice(Math.floor(Math.random()*nearby.length),1)
+    for(const [x,z] of [[2,0],[-2,0],[0,2],[0,-2]]){
+     const route=path(p,{x:t.x+x,z:t.z+z})
+     if(route.length){
+      a.route=route;a.mode='approach';a.target=null;a.visit=t;a.side=[x/2,z/2];return
+     }
+    }
+   }
+  }
   if(hungry||climb){
    let best=Infinity,target
    for(const list of [food,inventory.loose])for(const f of list){
@@ -182,6 +201,7 @@ export function wildlife(make,cast,trees,fruit,inventory,player,flash,actor){
  }
  function act(a,dt,time){
   const {p,d,hand,tree}=a
+  if(a.canopy){treetop(a,trees,dt);return}
   if(a.mode==='idle'){
    a.wait-=dt
    if(a.wait<=0)plan(a,time)
@@ -200,7 +220,15 @@ export function wildlife(make,cast,trees,fruit,inventory,player,flash,actor){
    const distY=d.climb*dt
    a.travel+=distY/(d.scale*16)
    p.y=clamp(p.y+a.vertical*distY,ground(p.x,p.z),tree.top)
-   if(up&&p.y>=tree.top){a.mode='perch';a.climbs++}
+   if(tree.wood){
+    const radius=(barkRadius(tree,...a.side,p.y+9*d.scale)+9*d.scale)*clamp((tree.top-p.y)/.76,0,1)
+    p.x=tree.x+a.side[0]*radius;p.z=tree.z+a.side[1]*radius
+   }
+   if(up&&p.y>=tree.top){
+    a.climbs++
+    if(a.visit){a.visit=null;explore(a)}
+    else a.mode='perch'
+   }
    if(!up&&p.y<=ground(p.x,p.z)){
     a.tree=null;a.mode='roam';a.route=[{x:tree.x+2,z:tree.z}]
    }
@@ -210,7 +238,7 @@ export function wildlife(make,cast,trees,fruit,inventory,player,flash,actor){
    }
   }else if(a.mode==='return'){
    if(move(a,{x:tree.x+.83+10*d.scale,z:tree.z},dt,d.walk)){
-    a.mode='down';a.travel=0;a.yaw=-Math.PI/2
+    a.side=[1,0];a.mode='down';a.travel=0;a.yaw=-Math.PI/2
    }
   }else{
    if(a.waiting&&a.mode==='roam'){
@@ -221,21 +249,41 @@ export function wildlife(make,cast,trees,fruit,inventory,player,flash,actor){
     a.chase-=dt
     if(a.chase<=0||dist(p,a.leader.p)<2.25){idle(a,.15);return}
    }
+   if(a.mode==='approach'&&a.route.length<=1){
+    const t=a.visit||treeOf(a.target)
+    if(t.wood&&canGrip(t,p,d.scale)){
+     const r=dist(t,p)||1
+     a.side=[(p.x-t.x)/r,(p.z-t.z)/r]
+     a.tree=t;a.mode='up';a.travel=0;a.route=[];a.yaw=atan2(t.x-p.x,t.z-p.z)
+     return
+    }
+   }
    const goal=a.route.at(-1)
    if(move(a,goal,dt,a.mode==='flee'||(a.mode==='follow'&&dist(p,a.leader.p)>9)?d.run:d.walk*(a.mode==='roam'&&a===a.leader?a.pace:.76)))a.route.pop()
    p.y=ground(p.x,p.z)
    if(a.route.length)return
    if(a.mode==='approach'){
-    const t=treeOf(a.target)
-    if(p.x>t.x+.83+10*d.scale+.001){
+    const t=a.visit||treeOf(a.target)
+    if(a.visit){
+     const [x,z]=a.side,r=.83+10*d.scale
+     if(!move(a,{x:t.x+r*x,z:t.z+r*z},dt,d.walk)){
+      a.route=[{x:t.x+r*x,z:t.z+r*z}];return
+     }
+    }else if(p.x>t.x+.83+10*d.scale+.001){
      a.route=[{x:t.x+.83+10*d.scale,z:t.z}];return
     }
-    a.tree=t;a.mode='up';a.travel=0;a.yaw=-Math.PI/2
+    if(!a.visit)a.side=[1,0]
+    a.tree=t;a.mode='up';a.travel=0;a.yaw=atan2(t.x-p.x,t.z-p.z)
    }else if(a.mode==='food'){
     hand.interact(a.yaw,a.target);a.mode='feed';a.wait=.5
    }else if(a.mode==='water'){
     hand.interact(a.yaw,null);a.mode='sip'
    }else idle(a)
+  }
+  if(tree?.wood&&a.tree&&['perch','return','feed'].includes(a.mode)){
+   const y=woodFloor(tree,p.x-tree.x,p.z-tree.z,p.y+.26)
+   if(Number.isFinite(y))p.y=y
+   else {a.mode='down';a.travel=0}
   }
  }
  let nextDecision=0
@@ -248,7 +296,7 @@ export function wildlife(make,cast,trees,fruit,inventory,player,flash,actor){
   for(const a of animals){
    if(a.health<=0){
     if(time<a.respawn)continue
-    a.p.copyFrom(a.home);a.health=100;a.water=a.food=78;idle(a);coordinate(groups[a.group])
+    a.hang=a.canopy=a.tree=null;a.p.copyFrom(a.home);a.health=100;a.water=a.food=78;idle(a);coordinate(groups[a.group])
    }
    grow(a.d,dt)
    a.time=time
@@ -258,6 +306,13 @@ export function wildlife(make,cast,trees,fruit,inventory,player,flash,actor){
    a.hand.step(dt,time,false)
    if(combat.act(a,dt,time))p.y=ground(p.x,p.z)
    else act(a,dt,time)
+   if(!a.tree&&trees[0]?.wood){
+    for(const t of trees)if(abs(t.x-p.x)<2.6&&abs(t.z-p.z)<2.6)resolveTrunk(t,p,d.scale)
+    p.y=ground(p.x,p.z)
+    // Replan when a flared root blocks the grid's last waypoint.
+    a.blocked=a.route.length&&!a.waiting&&hypot(p.x-x,p.z-z)<.005?(a.blocked||0)+dt:0
+    if(a.blocked>.55&&!a.enemy){a.blocked=0;idle(a,.1)}
+   }
    if(dist(p,player)<36)advance(d,a.id,dt,hypot(p.x-x,p.z-z),true,a.yaw,a.yaw,0)
   }
  }
@@ -266,11 +321,11 @@ export function wildlife(make,cast,trees,fruit,inventory,player,flash,actor){
    const {p,d}=a,visible=a.health>0&&dist(p,player)<32
    if(d.base.isEnabled()!==visible)d.base.setEnabled(visible)
    if(!visible)continue
-   const grip=a.mode==='up'||a.mode==='down'
+   const grip=a.mode==='up'||a.mode==='down'||!!a.hang,air=a.mode==='leap'
    d.base.position.copyFrom(p)
-   d.base.rotation.set(0,a.yaw,.23*sin(a.hurt*15))
-   animate(d,a.id,time,false,false,grip,a.travel)
-   climbingPose(d,a.id,p,a.yaw,grip?a.tree:null,null,a.travel,a.vertical)
+   d.base.rotation.set(0,a.yaw,(a.hang?.angle||0)+.23*sin(a.hurt*15))
+   animate(d,a.id,time,air,air,grip,a.travel)
+   climbingPose(d,a.id,p,a.yaw,grip?a.tree:null,a.hang,a.travel,a.vertical)
    if(!grip&&!a.hand.item)strikePose(d,time)
    a.hand.pose(d,grip)
    for(const part of a.parts)if(part.renderOverlay!==(a.hurt>.14)){

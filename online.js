@@ -2,21 +2,25 @@ import {start} from './game.js'
 import {createCharacter} from './creator.js'
 import {requestPasswordRecovery,recoverPassword,login,signup,logout,getUser,handleAuthCallback} from '@netlify/identity'
 const $=id=>document.getElementById(id)
+const playtest=import.meta.env.DEV&&['http://127.0.0.1:5193','http://127.0.0.1:5194','http://127.0.0.1:5195','http://127.0.0.1:5196','http://127.0.0.1:5197','http://127.0.0.1:5198'].includes(location.origin)
 function network(){
  const button=$('network'),dialog=$('lobby'),form=$('account'),message=$('message')
  let lastInput=Date.now()
  for(const type of ['keydown','pointerdown','mousemove','visibilitychange'])document.addEventListener(type,()=>{lastInput=Date.now()})
  let sentAt=0,previous, socket,active=false,received=false,retries=0,last=0
  const online=()=>active&&received
- let game,slot,name
+ let game,slot,name,sequence=0
  function send(event){
   if(socket?.readyState!==1||!online()||!game)return
   const input=JSON.stringify([...game.sample(),event])
   if(!event&&input===previous&&Date.now()-sentAt<500)return
-  socket.send(input);previous=input;sentAt=Date.now()
+  const packet=[...game.sample(),event,++sequence]
+  socket.send(JSON.stringify(packet))
+  game.record(packet,performance.now()/1000)
+  previous=input;sentAt=Date.now()
  }
  function connect(){
-  active=true;received=false;dialog.close()
+  active=true;received=false;previous=null;dialog.close()
   $('waiting').textContent='Loading your characters…'
   socket=new WebSocket(location.origin.replace(/^http/,'ws')+'/world/play')
   last=Date.now()
@@ -31,6 +35,7 @@ function network(){
     }
     createCharacter(data,choice=>{
      last=Date.now();slot=choice.slot;name=choice.name
+     if(choice.op==='delete'){$('waiting').textContent='Updating characters…';socket.send(JSON.stringify(choice));return}
      $('waiting').textContent='Entering the forest…'
      socket.send(JSON.stringify(choice))
     },()=>{
@@ -64,13 +69,22 @@ function network(){
  setInterval(()=>{
   if(!active)return
   if($('creator').open)return
-  if(document.hidden&&Date.now()-lastInput>120000){active=false;socket.close();location.replace(location.pathname);return}
+  if(document.hidden&&Date.now()-lastInput>120000){active=false;socket.close();location.replace(playtest?location.href:location.pathname);return}
   if(Date.now()-last>15000)socket?.close()
   else send()
  },60)
  async function show(){
-  if(active){active=false;socket?.close();location.replace(location.pathname);return}
+  if(active){active=false;socket?.close();location.replace(playtest?location.href:location.pathname);return}
 
+  if(playtest){
+   const id=new URLSearchParams(location.search).get('player')||'1'
+   document.cookie='playtest='+(/^[1-9]$/.test(id)?id:'1')+'; Path=/; SameSite=Strict'
+   $('signed').hidden=false;form.hidden=true
+   $('signout').hidden=true
+   message.textContent=(window.localScenario?.title||'Local multiplayer test')+' · Temporary saves · Player '+id
+   dialog.showModal()
+   return
+  }
   dialog.showModal()
   form.hidden=true;$('signed').hidden=true
   message.textContent='Checking session…'
@@ -121,4 +135,5 @@ function network(){
  else show()
 }
 if(location.hostname==='simian-survival.netlify.app')network()
+else if(playtest)network()
 else location.replace('https://simian-survival.netlify.app/')

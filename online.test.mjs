@@ -37,6 +37,11 @@ try{
  await a.keyboard.down('w')
  await b.waitForFunction(z=>peer()[0][1]>z+1,z)
  await a.keyboard.up('w')
+ await a.keyboard.press('b')
+ await a.waitForSelector('#book[open]')
+ await a.click('#book nav button:nth-child(2)')
+ await a.waitForSelector('#book article')
+ await a.keyboard.press('Escape')
  const roster=await browser.newPage({viewport:{width:1100,height:710}})
 
  await roster.route('**/online.js*',async route=>{
@@ -47,6 +52,10 @@ try{
  await roster.waitForSelector('.slot')
  await roster.waitForTimeout(850)
  await roster.screenshot({path:'test-results/characters.png'})
+ await roster.click('#remove')
+ await roster.fill('#confirmDelete input','Wrong')
+ assert(await roster.isDisabled('.erase'))
+ await roster.click('#confirmDelete .cancel')
  await roster.click('.add')
  await roster.click('.back')
  assert.equal(await roster.locator('.slot').count(),2)

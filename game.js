@@ -1,3 +1,9 @@
+import {canGrip,barkRadius} from './bark.js'
+import {stepHeight,clearance} from './steps.js'
+import {mouseLook} from './mouse-look.js'
+import {sunlight} from './ridge-light.js'
+import {skillBook} from './book.js'
+import {predictor} from './prediction.js'
 import {strikePose} from './melee.js'
 import {grow} from './growth.js'
 import {wildlife} from './wildlife.js'
@@ -25,7 +31,7 @@ const id=first[2][1]
 const engine=new Engine(canvas,true),scene=new Scene(engine)
 scene.doNotHandleCursors=true
 const cam=new FreeCamera('Follow',V.Zero(),scene)
-cam.minZ=.04;cam.maxZ=100;cam.fov=.91
+cam.minZ=.075;cam.maxZ=100;cam.fov=.91
 scene.clearColor=new Color4(.76,.89,.84,1)
 scene.fogMode=Scene.FOGMODE_EXP2
 scene.fogDensity=.039;scene.fogColor=new Color3(.78,.87,.72)
@@ -34,8 +40,9 @@ sky.intensity=.83;sky.groundColor=new Color3(.58,.5,.41)
 const sun=new DirectionalLight('Daylight',new V(-.48,-1,.38),scene)
 sun.intensity=1.18;sun.shadowFrustumSize=40;sun.shadowMinZ=1;sun.shadowMaxZ=80
 const shadows=new ShadowGenerator(1536,sun)
-shadows.bias=.00045;shadows.normalBias=.025;shadows.usePercentageCloserFiltering=true;shadows.setDarkness(.19)
-const {trees,fruit,stream}=grove(scene,shadows)
+shadows.forceBackFacesOnly=true
+shadows.bias=.00007;shadows.normalBias=.006;shadows.usePercentageCloserFiltering=true;shadows.setDarkness(.19)
+const {trees,fruit,stream}=grove(scene,shadows,true,true)
 const drawMap=atlas(trees)
 const make=models(scene,shadows)
 const cast=[
@@ -53,16 +60,27 @@ const p=V.Zero(),keys=new Set()
 let yaw=0,pitch=.21,zoom=5,facing=0,air=false,climb=null
 let energy,food,clock=0,mood,picked,vertical,hang,travel,catching,perch
 let health,water,rushUntil,senseUntil,notice,noticeUntil,poison
+const study=skillBook(net.send,()=>{
+ keys.clear();net.send();$('atlas').hidden=true
+ mouse.release()
+})
 const actions=actionBar(i=>net.send('Digit'+(i+1)))
 const inventory=forage(scene,fruit,trees,p,()=>{})
 const troop=wildlife(make,cast,trees,fruit,inventory,p,()=>{},{health:0})
 const peers=new Map(),resources=[...fruit,...inventory.sources]
+const extraView=import.meta.env.DEV && first[8] ? window.localScenario?.view(scene,sky,sun,shadows,make,trees,resources) : null
+const light=extraView?null:sunlight(scene,sky,sun,shadows)
+let onLimb=false,feet=0
+const lift=stepHeight()
+const prediction=predictor(trees,id)
 let snapshot=null
 function receive(data){
  const previous=snapshot
  snapshot=data
  const [time,,me,own,near,npcs,hidden,items]=data
  clock=time
+ study.update(own[9])
+ prediction.reconcile(time,me,own,performance.now()/1000)
  ;[[health,food,water,energy,poison],,mood,picked,rushUntil,senseUntil,notice,noticeUntil]=own
  actions.timers.splice(0,5,...own[1])
  perch=trees[own[8]]
@@ -88,7 +106,10 @@ function receive(data){
   const a=troop.animals[i]
   a.d.age=v[12]
   ;[,,,,a.mode,a.health,,a.travel,a.vertical,a.hurt,a.d.strike]=v
-  a.tree=trees[v[6]];a.hand.sync(v[11],time)
+  a.tree=trees[v[6]]
+  const h=v[13]
+  a.hang=h&&{tree:a.tree,x:h[0],y:h[1],z:h[2],angle:h[3],pull:h[4]}
+  a.hand.sync(v[11],time)
  })
  for(const [key,b] of peers){
   if(!near.some(v=>v[0]===key&&v[1]===b.id)){
@@ -113,6 +134,7 @@ function gripState(v){return v[9]&&{...v[9],tree:trees[v[9].tree]}}
 function onlineStep(dt){
  if(!snapshot||!dt)return
  clock=min(clock+dt,snapshot[0]+.15)
+ mouse.step(dt)
  yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*2
  const ease=1-Math.exp(-dt*18)
  function follow(pos,v,i,rot,d,index,onGround,local=false){
@@ -123,13 +145,19 @@ function onlineStep(dt){
   advance(d,index,dt,dist>3?0:dist*ease,onGround,local?yaw:rot,rot,local?pitch:0)
   return rot
  }
- facing=follow(p,snapshot[2],2,facing,hero,id,!air&&!hang&&!climb,true)
+ const {pos,view:v}=prediction.sample(dt,[[...keys],yaw,pitch])
+ const distance=Math.hypot(pos.x-p.x,pos.z-p.z)
+ p.copyFrom(pos);facing=v[5];air=v[7];climb=trees[v[8]];hang=gripState(v)
+ onLimb=!!v[16]
+ feet=lift(p.y,!air&&!hang&&!climb,dt,distance>2.5)
+ travel=v[10];vertical=v[11];catching=v[14]
+ advance(hero,id,dt,Math.min(onLimb?Math.hypot(distance,pos.y-hero.base.position.y):distance,hero.run*dt*2),!air&&!hang&&(!climb||onLimb),yaw,facing,pitch)
  troop.animals.forEach((a,i)=>{
-  a.yaw=follow(a.p,snapshot[5][i],0,a.yaw,a.d,a.id,true)
+  a.yaw=follow(a.p,snapshot[5][i],0,a.yaw,a.d,a.id,!a.hang&&a.mode!=="leap")
   grow(a.d,0)
  })
  for(const {d,id,p:pos,hand,target:v} of peers.values()){
-  const b=peers.get(v[0]),tree=trees[v[8]],grip=gripState(v)
+  const b=peers.get(v[0]),tree=v[16]?null:trees[v[8]],grip=gripState(v)
   b.yaw=follow(pos,v,2,b.yaw,d,id,!v[7]&&!tree&&!grip)
   d.base.position.copyFrom(pos)
   if(!v[7]&&!tree&&!grip&&pos.y<0)d.base.position.y-=d.scale*5
@@ -152,48 +180,44 @@ function tracking(){
  return 'Fig '+'↑↗→↘↓↙←↖'[(Math.round(a*4/Math.PI)+16)%8]+' '+Math.ceil(dist)+'m'+(closest.y>p.y+2?' above':'')
 }
 function nearest(){
- return trees.find(t=>p.y<t.top-.01&&hypot(t.x-p.x,t.z-p.z)<2.05)
+ return trees.find(t=>canGrip(t,p,hero.scale))
 }
-function capture(){
- canvas.focus()
- try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}
-}
-const locked=()=>document.pointerLockElement===canvas
-document.onpointerlockchange=()=>{$('dot').hidden=!locked();if(!locked())keys.clear()}
-canvas.onpointerdown=e=>{
- if(e.button===0&&$('atlas').hidden&&(locked()||inventory.item))net.send('click')
- if(!locked()){canvas.setPointerCapture(e.pointerId);capture()}
-}
-canvas.onmousemove=e=>{
- if(locked()||e.buttons){yaw+=e.movementX*.004;pitch=clamp(pitch+e.movementY*.004,-.73,1.18)}
-}
-canvas.onwheel=e=>zoom=clamp(zoom+e.deltaY*.004,2.6,8)
+const mouse=mouseLook(canvas,$('dot'),(x,y)=>{
+ yaw+=x*.004
+ pitch=clamp(pitch+y*.004,-.73,1.18)
+},()=>net.send('click'),()=>net.online()&&!study.panel.open&&$('atlas').hidden,()=>{
+ keys.clear();net.send()
+})
+canvas.onwheel=e=>zoom=clamp(zoom+e.deltaY*.008,2.6,18)
 window.onkeydown=e=>{
  if(e.repeat||!net.online())return
+ if(e.code==='Escape'&&mouse.active())return mouse.release()
+ if(e.code==='KeyB')return study.toggle()
+ if(study.panel.open)return
  if(e.code==='Space')e.preventDefault()
- if(e.code==='KeyM'){$('atlas').hidden=!$('atlas').hidden;keys.clear();return}
+ if(e.code==='KeyM'){mouse.release();$('atlas').hidden=!$('atlas').hidden;keys.clear();return}
  if(!$('atlas').hidden)return
- if(/^(Key[WASDEFRQ]|Digit[1-5]|Space|ShiftLeft|ShiftRight|ArrowLeft|ArrowRight)$/.test(e.code)){
+ if(/^(Key[WASDEFRQG]|Digit[1-5]|Space|ShiftLeft|ShiftRight|ArrowLeft|ArrowRight)$/.test(e.code)){
   keys.add(e.code);net.send(e.code)
  }
 }
-window.onkeyup=e=>keys.delete(e.code)
-window.onblur=()=>keys.clear()
+window.onkeyup=e=>{if(keys.delete(e.code))net.send()}
+window.onblur=()=>{keys.clear();net.send()}
 const held=k=>Number(keys.has(k))
 function pose(){
  const {base}=hero
- base.position.copyFrom(p)
- if(!air&&!hang&&!climb&&p.y<0)base.position.y-=hero.scale*5
+ base.position.copyFrom(p);base.position.y=feet
+ if(!air&&!hang&&!climb)base.position.y-=hero.scale*5*clamp(-feet/.2,0,1)
  base.rotation.y=facing;base.rotation.z=hang?.angle||0
- animate(hero,id,clock,air,catching,!!(climb||hang),travel)
- climbingPose(hero,id,p,facing,climb,hang,travel,vertical)
+ animate(hero,id,clock,air,catching,!!((climb&&!onLimb)||hang),travel)
+ climbingPose(hero,id,p,facing,onLimb?null:climb,hang,travel,vertical)
  if(!air&&!climb&&!hang&&!perch&&!inventory.item)strikePose(hero,clock)
- inventory.pose(hero,!!(hang||climb))
+ inventory.pose(hero,!!(hang||climb&&!onLimb))
  troop.pose(clock)
 }
 function view(){
  stream(p)
- const aim=new V(p.x,p.y+hero.scale*14,p.z)
+ const aim=new V(p.x,feet+hero.scale*14,p.z)
  const distance=zoom*(.68+hero.scale*4.2)
  const back=new V(-sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch))
  let r=distance
@@ -202,26 +226,28 @@ function view(){
   if(hypot(x,z)>distance+2)continue
   for(let k=.3;k<r;k+=.14){
    const h=aim.y+k*back.y
-   if(h<t.top&&abs(x-k*back.x)<.95&&abs(z-k*back.z)<.95){r=k;break}
+   const u=k*back.x-x,v=k*back.z-z
+   if(h<t.top&&h>=t.y-.16&&hypot(u,v)<1.85&&hypot(u,v)<barkRadius(t,u,v,h)+.11){r=k;break}
   }
  }
  cam.position.copyFrom(aim).addInPlace(back.scale(r))
- cam.position.y=max(cam.position.y,ground(cam.position.x,cam.position.z)+.32)
+ cam.position.y=max(cam.position.y,clearance(cam.position.x,cam.position.z,ground))
  cam.setTarget(aim)
- sun.position.set(p.x+14.4,p.y+30,p.z-11.4)
+ light?.(p,clock)
 }
 function hud(){
  drawMap(p,yaw,troop.animals)
  $('prompt').hidden=!$('atlas').hidden
- actions.render({age:hero.age,health,water,food,stamina:energy,clock})
+ actions.render({book:snapshot[3][9],age:hero.age,health,water,food,stamina:energy,clock})
  $('status').textContent=[poison>0?'Poisoned '+Math.ceil(poison)+'s':'',tracking(),clock<rushUntil?'Tree Rush '+Math.ceil(rushUntil-clock)+'s':'',mood,picked+' figs'].filter(Boolean).join(' · ')
  const itemHint=(!air&&!hang&&!climb)?inventory.prompt():''
  $('status').style.color=poison>0?'#c5ed62':''
  $('prompt').textContent=clock<noticeUntil?notice:itemHint?itemHint:hang?'Shift + A / D  Swing    •    Space  Launch    •    W  Pull up    •    E  Drop':
- air?(catching?'Reaching for a grip':'E  Reach for a branch or trunk'):perch?'Q  Hang from branch    •    E + direction + Space  Leap':
- climb?'W / S  Climb up or down    •    A / D  Circle trunk    •    Space  Leap away':
+ onLimb?'W  Follow limb   •   Aim at forks / A D  Steer   •   S  Return   •   E  Release   •   Space  Leap':
+ air?(catching?'Reaching for a grip':'E  Reach for a branch or trunk'):perch?.wood?'E  Climb limb    •    Q  Hang    •    Space  Leap':perch?'Q  Hang from branch    •    E + direction + Space  Leap':
+ climb?'W / S  Climb    •    A / D  Circle    •    Hold E + W to continue at fork':climb?'W / S  Climb up or down    •    A / D  Circle trunk    •    Space  Leap away':
  nearest()?'E  Grab trunk':
- !locked()?'Click to capture mouse  •  Drag or use arrow keys to turn':p.y>2?'Jump between branches':'Approach a tree to climb'
+ !mouse.active()?'Click to look around  •  Esc releases the cursor':p.y>2?'Jump between branches':'Approach a tree to climb'
 }
 window.onresize=()=>engine.resize()
 receive(first)
@@ -229,7 +255,7 @@ p.set(...first[2].slice(2,5))
 engine.runRenderLoop(()=>{
  if(!net.online()){keys.clear();return}
  onlineStep(min(engine.getDeltaTime()/1000,.1))
- pose();view();hud();scene.render()
+ pose();view();hud();extraView?.(snapshot,p,yaw,clock,inventory.item);scene.render()
 })
-return {receive,sample:()=>[[...keys],yaw,pitch]}
+return {receive,record:prediction.record,sample:()=>[[...keys],yaw,pitch]}
 }

@@ -1,4 +1,4 @@
-import {stage,stages} from './growth.js'
+import {stage,stages,ageModel,sizeAt} from './growth.js'
 import {Engine} from '@babylonjs/core/Engines/engine.js'
 import {Scene} from '@babylonjs/core/scene.js'
 import {FreeCamera} from '@babylonjs/core/Cameras/freeCamera.js'
@@ -27,6 +27,10 @@ export function createCharacter({characters,last,limit},submit,cancel){
  function draw(){
   d?.base.dispose()
   d={...make(id,look),walk:3,run:6,scale:1}
+  const age=characters[selected]?.age||0
+  ageModel(d,age)
+  for(const grip of d.grips)grip.end.setEnabled(false)
+  d.root.scaling.setAll(.64+sizeAt(age)*.29)
   for(const m of d.tail)m.origin=m.position.clone()
   advance(d,id,.01,0,true,0,0,0)
   controls.replaceChildren()
@@ -53,9 +57,26 @@ export function createCharacter({characters,last,limit},submit,cancel){
    })
   }
  }
+ const remove=dialog.querySelector('#remove')
+ const confirm=document.getElementById('confirmDelete')
+ remove.onclick=()=>{
+  const name=characters[selected].name
+  const word=name||'DELETE'
+  confirm.querySelector('p').textContent='All growth, Knowledge and learned skills for '+(name||'this unnamed character')+' will be permanently lost. Type '+word+' to confirm.'
+  const input=confirm.querySelector('input'),erase=confirm.querySelector('.erase')
+  input.value='';erase.disabled=true
+  input.oninput=()=>{erase.disabled=input.value!==word}
+  confirm.querySelector('.cancel').onclick=()=>confirm.close()
+  erase.onclick=()=>{
+   if(input.value!==word)return
+   confirm.close();dialog.close('enter')
+   submit({op:'delete',slot:selected,name,confirm:word})
+  }
+  confirm.showModal()
+ }
  function select(index){
   selected=index
-  creating=index===characters.length
+  creating=index===characters.length;remove.hidden=creating
   const current=characters[index]
   id=current?.id??0
   look=current?.look.slice()||[0,0,0]
@@ -101,7 +122,7 @@ export function createCharacter({characters,last,limit},submit,cancel){
   animate(d,id,time,false,false,false,0)
   scene.render()
  })
- dialog.onclose=()=>{engine.dispose();if(dialog.returnValue!=='enter')cancel()}
+ dialog.onclose=()=>{confirm.close();engine.dispose();if(dialog.returnValue!=='enter')cancel()}
  dialog.returnValue=''
  field.oninput=()=>field.setCustomValidity('')
  enter.onclick=()=>{

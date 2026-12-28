@@ -3,10 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "playtest": "node playtest.mjs",
     "start": "node play.mjs",
     "dev": "node play.mjs --server",
     "build": "vite build",
-    "test": "node roster.test.mjs && node multiplayer.test.mjs && node online.test.mjs"
+    "test": "node prediction.test.mjs && node roster.test.mjs && node multiplayer.test.mjs && node online.test.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "9.40.0",

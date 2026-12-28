@@ -1,3 +1,6 @@
+import {barkRadius} from './bark.js'
+import {nearestLip} from './wood.js'
+import {link as poseLink} from './gait.js'
 import {Vector3 as V} from '@babylonjs/core/Maths/math.vector.js'
 
 // Branch bounds are shared by landing, grabbing and rendering.
@@ -14,6 +17,15 @@ export function catchEdge(trees,p,k,ignore){
  let best=null,dist=Infinity
  for(const tree of trees){
   const {x,z,top}=tree
+  if(tree.wood){
+   if(tree===ignore||abs(p.x-x)>6||abs(p.z-z)>7)continue
+   const e=nearestLip(tree,p,k)
+   if(e){
+    const d=hypot(e.x-p.x,e.z-p.z)
+    if(d<dist){best=e;dist=d}
+   }
+   continue
+  }
   if(tree===ignore||top-p.y<23*k||top-p.y>32*k||abs(p.x-x)>span+1||abs(p.z-z)>4)continue
   for(const [l,r,b,f] of branches.slice(0,2)){
    const u=p.x-x,v=p.z-z
@@ -38,16 +50,17 @@ function link(mesh,a,b){
  mesh.scaling.z=length+.85
  mesh.rotation.set(-Math.atan2(delta.y,hypot(delta.x,delta.z)),Math.atan2(delta.x,delta.z),0)
 }
-export function rig(root,part,colors,id){
+export function rig(root,part,colors,id,limbs){
  const [coat,shade,tip,skin]=colors
  const grips=[]
  for(const s of [-1,1])for(const hand of [true,false]){
   const w=hand?[2.6,6,4.5,3.8][id]:[3.1,4.8,4.2,3.9][id]
-  const upper=part(root,'Upper',b=>{
+  const group=limbs?.find(l=>l.s===s)[hand?'arm':'leg']
+  const upper=group?.rig.upper??part(root,'Upper',b=>{
    b(coat,0,0,0,w,w,1)
    b(tip,s*w*.39,0,-.12,w*.27,w*.79,.55)
   })
-  const lower=part(root,'Lower',b=>{
+  const lower=group?.rig.lower??part(root,'Lower',b=>{
    b(shade,0,0,0,w*.8,w*.84,1)
    b(coat,0,w*.2,-.06,w*.83,w*.52,.88)
   })
@@ -66,17 +79,20 @@ export function rig(root,part,colors,id){
     b(shade,j*w*.205,.07,1.72,w*.17,.6,.63)
    }
   }):null
-  grips.push({upper,lower,end,curl,hand,s,offset:(s>0)===hand?0:.5})
+  grips.push({group,upper,lower,end,curl,hand,s,offset:(s>0)===hand?0:.5})
  }
  return grips
 }
 export function climbingPose(hero,id,p,facing,tree,hang,stride,vertical){
  const active=!!(tree||hang)
- for(const {leg,arm} of hero.limbs){arm.setEnabled(!active);leg.setEnabled(!active)}
+ if(!hero.grips[0]?.group)for(const {leg,arm} of hero.limbs){arm.setEnabled(!active);leg.setEnabled(!active)}
  const k=hero.scale,c=cos(facing),s=sin(facing)
  for(const g of hero.grips){
   const {upper,lower,end,hand,s:side}=g
-  upper.setEnabled(active);lower.setEnabled(active);end.setEnabled(active)
+  if(g.group){
+   g.group.rig.end.setEnabled(!active)
+  }else{upper.setEnabled(active);lower.setEnabled(active)}
+  end.setEnabled(active)
   if(!active){g.anchor=null;continue}
   const spread=side*(hand?[4,7,7,5][id]:3.7)
   const origin=new V(spread,hand?15:8,hand?1:-1)
@@ -90,7 +106,7 @@ export function climbingPose(hero,id,p,facing,tree,hang,stride,vertical){
    g.anchor=null
    if(hero.mesh){
     // Inverse pendulum transform keeps the knuckle line on the lip.
-    const a=hang.angle||0,x=side*3.4,y=(hang.tree.top-p.y)/k+.56
+    const a=hang.angle||0,x=side*3.4,y=((hang.y??hang.tree.top)-p.y)/k+.56
     const dx=((hang.x-p.x)*c-(hang.z-p.z)*s)/k+x
     if(hand)target.set(dx*cos(a)+y*sin(a),y*cos(a)-dx*sin(a),((hang.x-p.x)*s+(hang.z-p.z)*c)/k-.36)
     else{
@@ -104,7 +120,7 @@ export function climbingPose(hero,id,p,facing,tree,hang,stride,vertical){
     }
     end.rotation.z=-a
    }else{
-   target.set(side*(hand?5:3),hand?(hang.tree.top-p.y)/k:4,hand?((hang.x-p.x)*s+(hang.z-p.z)*c)/k:5)
+   target.set(side*(hand?5:3),hand?((hang.y??hang.tree.top)-p.y)/k:4,hand?((hang.x-p.x)*s+(hang.z-p.z)*c)/k:5)
    if(hand&&hang.angle){
     const a=hang.angle
     target.x=side*5*cos(a)
@@ -123,7 +139,11 @@ export function climbingPose(hero,id,p,facing,tree,hang,stride,vertical){
     const x=p.x+spread*k*c,z=p.z-spread*k*s
     const y=p.y+(hero.mesh?(hand?20:11.5)+(reset?0:vertical*6):(hand?21:5)+(reset?0:vertical*9))*k
     g.anchor=new V(tree.x+clip(x-tree.x,-.81,.81),clip(y,tree.y+.08,tree.top),tree.z+clip(z-tree.z,-.81,.81))
-    if(hero.mesh){
+    if(tree.wood){
+     const ax=x-tree.x,az=z-tree.z
+     const ratio=barkRadius(tree,ax,az,g.anchor.y)/max(.001,hypot(ax,az))
+     g.anchor.x=tree.x+ax*ratio;g.anchor.z=tree.z+az*ratio
+    }else if(hero.mesh){
      // Project onto the actual square trunk, even across corners.
      const ax=x-tree.x,az=z-tree.z,r=.81/max(.001,abs(ax),abs(az))
      g.anchor.x=tree.x+ax*r;g.anchor.z=tree.z+az*r
@@ -147,9 +167,12 @@ export function climbingPose(hero,id,p,facing,tree,hang,stride,vertical){
   axis.normalize()
   const pole=new V(side,hand?-.64:.7,hand?-.42:.28)
   pole.subtractInPlace(axis.scale(V.Dot(axis,pole))).normalize()
-  const bend=Math.sqrt(max(.64,(hand?8.4:6.6)**2-reach*reach*.25))
+  const bend=Math.sqrt(max(.64,(hand?8.4:g.group?4.7:6.6)**2-reach*reach*.25))
   const joint=V.Lerp(origin,target,.5).addInPlace(pole.scale(bend))
-  link(upper,origin,joint);link(lower,joint,target)
+  if(g.group){
+   poseLink(upper,origin,joint,g.group.rig)
+   poseLink(lower,joint,target,g.group.rig)
+  }else{link(upper,origin,joint);link(lower,joint,target)}
  }
  if(active)hero.update?.(true,!!hang)
 }
@@ -162,6 +185,20 @@ export function aimLeap(trees,p,hero,source,dx,dz,vy){
  let best=null,score=Infinity
  for(const tree of trees){
   if(tree===source)continue
+  if(tree.wood){
+   if(hypot(tree.x-p.x,tree.z-p.z)>16)continue
+   for(const e of tree.wood.edges){
+    if(e.nx*dx+e.nz*dz>=0)continue
+    const x=tree.x+e.x+hero.scale*10*e.nx-p.x,z=tree.z+e.z+hero.scale*10*e.nz-p.z
+    const range=hypot(x,z),disc=vy*vy-34*(tree.top+e.y-hero.scale*27-p.y)
+    if(disc<0||range<.6)continue
+    const time=(vy+Math.sqrt(disc))/17,alignment=(x*dx+z*dz)/(range*speed)
+    const cost=range+8*(1-alignment)
+    if(time<.2||alignment<.8||range>hero.run*time||cost>=score)continue
+    best={vx:x/time,vz:z/time,time};score=cost
+   }
+   continue
+  }
   const rise=tree.top-hero.scale*27-p.y
   const disc=vy*vy-34*rise
   if(disc<0)continue

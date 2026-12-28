@@ -26,3 +26,14 @@ export function select(account,choice){
  account.last=slot
  return characters[slot]
 }
+
+export function removeCharacter(account,choice){
+ const {slot,confirm}=choice
+ if(!Number.isInteger(slot)||!account.characters[slot])return false
+ const target=account.characters[slot]
+ if(confirm!==(target.name||'DELETE')||choice.name!==target.name)return false
+ account.characters.splice(slot,1)
+ if(slot<account.last)account.last--
+ account.last=Math.max(0,Math.min(account.last,account.characters.length-1))
+ return true
+}

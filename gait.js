@@ -74,7 +74,7 @@ export function advance(d,id,dt,distance,grounded,yaw,facing,pitch){
  d.look=mix(d.look||0,target,1-exp(-dt*10))
  d.nod=mix(d.nod||0,limit(pitch*.65,.52),k)
 }
-function link(mesh,a,b,leg){
+export function link(mesh,a,b,leg){
  const dir=leg.dir
  b.subtractToRef(a,dir)
  const length=dir.length()
@@ -122,7 +122,7 @@ function plant(d,id,rig,air,catching){
  dir.normalize()
  pole.set(s*(hand?.28:.16),0,hand?-1:1)
  pole.subtractInPlace(dir.scaleInPlace(V.Dot(dir,pole))).normalize()
- const fold=hand?(id===1?.65:id===2?2.15:1.45):2.6
+ const fold=rig.fold??(hand?(id===1?.65:id===2?2.15:1.45):2.6)
  const bend=min(distance*.49,fold+lift*(hand?3.1:1.9)+(air?1.2:0))
  V.LerpToRef(start,end.position,.5,mid)
  mid.addInPlace(pole.scaleInPlace(bend))

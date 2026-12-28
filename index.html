@@ -10,6 +10,8 @@ canvas{display:block;width:100vw;height:100vh;outline:none}#hud{pointer-events:n
 #prompt{bottom:90px;padding:10px 18px;color:#ffda8b}
 button{background:transparent;color:#f5eccc;border:none;font:inherit;cursor:pointer;padding:9px 14px;border-radius:6px}
 button:hover{background:#365643}button.on{background:#ffcf7a;color:#162e25}
+body.looking,body.looking #world{cursor:none}
+body.looking #actions,body.looking #study,body.looking #network{pointer-events:none}
 #dot{width:6px;height:6px;background:#ffefbd;border:1px solid #382d22;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
 
 #atlas[hidden]{display:none}#atlas{position:fixed;width:min(74vh,90vw);height:auto;top:49%;left:50%;transform:translate(-50%,-50%);border:4px solid #ffdd94;border-radius:12px;box-shadow:0 10px 60px #10232299}
@@ -36,10 +38,20 @@ body:has(dialog[open]) #waiting{visibility:hidden}
 <canvas id="atlas" width="644" height="644" hidden></canvas><div id="actions" class="combat" aria-label="Survival skills"></div><div id="help">WASD Move · Shift Run · Space Jump · E Grip / Eat · F Take / Drop / Drink · LMB Strike / Throw · M Map · Esc Cursor</div>
 </div>
 <button id="network">Play online</button>
+<dialog id="confirmDelete">
+ <h2>Delete character?</h2><p></p><input autocomplete="off" aria-label="Confirm character name"><button class="cancel">Cancel</button><button class="erase" disabled>Delete permanently</button>
+</dialog>
+<style>
+#remove{float:left;color:#ffae95}
+#confirmDelete{background:#182c25;border:1px solid #be8068;border-radius:12px;color:#fff1da;width:min(380px,90vw);padding:24px;line-height:1.5}
+#confirmDelete::backdrop{background:#07130fe3}
+#confirmDelete input{display:block;width:100%;margin:16px 0;padding:10px;background:#0c211b;color:white;border:1px solid #819276;border-radius:6px;font:inherit}
+.erase{background:#9c4332}.erase:disabled{opacity:.4;cursor:default}
+</style>
 <dialog id="creator">
  <header><small>SHARED FOREST</small><h2>Create your character</h2></header>
  <div class="layout"><div class="portrait"><canvas width="420" height="500"></canvas>Drag to rotate</div><div><section></section><label id="naming">Character name<input maxlength="18" autocomplete="off" placeholder="Enter a name"><small>Species is permanent once created.</small></label></div></div>
- <footer><button class="back">Cancel</button><button class="on">Enter forest</button></footer>
+ <footer><button id="remove" hidden>Delete character</button><button class="back">Cancel</button><button class="on">Enter forest</button></footer>
 </dialog>
 <style>
 #creator{background:#102b23;color:#fff4cf;border:1px solid #9f9565;padding:24px;border-radius:16px;width:min(94vw,740px)}

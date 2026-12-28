@@ -1,3 +1,6 @@
+import {blendedModels} from './joint-coat.js'
+import {detailedFactory} from './canopy-models.js'
+import {silverbackFactory} from './silverback.js'
 import {colors as palette} from './appearance.js'
 import {makeLimb} from './gait.js'
 import {Quaternion} from '@babylonjs/core/Maths/math.vector.js'
@@ -10,7 +13,7 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js'
 import {batch} from './batch.js'
 import {bakePart} from './voxel-part.js'
 
-export function models(scene,shadows,display=false){
+export function models(scene,shadows,display=false,legacy=false){
 const mat=new StandardMaterial('Fur',scene)
 mat.specularColor=Color3.Black()
 let seed=376
@@ -46,7 +49,15 @@ function island(root){
   }
  })
 }
+const blend=blendedModels(scene,shadows)
+const detailed=detailedFactory(scene,shadows,part)
+const gorilla=silverbackFactory(scene,shadows,part)
 function primate(id,look){
+ if(!display&&!legacy){
+  const colors=palette(id,look)
+  const d=id===1?gorilla(colors):detailed(id,colors)
+  return blend(d,id,colors)
+ }
  const monkey=id===0,ape=id===1,chimp=id===3
  const [coat,shade,tip,face,lip,dark,eye]=palette(id,look)
  const base=new TransformNode('Island',scene)
@@ -143,6 +154,42 @@ function primate(id,look){
   if(!ape&&!monkey&&!chimp)for(let i=-2;i<=2;i++)b(i%2?coat:tip,i*1.6,4.7,2.4,1.8,3.6-Math.abs(i)*.73,2.6)
  })
  head.position.set(0,monkey?20:ape?21:20,monkey?1:ape?6:chimp?3:2)
+ // Juvenile head uses the same neck pivot as the adult rig.
+ const infant=part(body,'Infant head',b=>{
+  const w=[10,11,11,10.5][id]
+  b(coat,0,.1,-.2,w,8.2,8.2)
+  b(coat,0,3.7,0,w-1.6,2.5,6.5)
+  b(face,0,-.25,3.75,w-1.2,6.25,1.5)
+  b(lip,0,-1.95,4.7,monkey?4.1:5.5,2.45,1.45)
+  b(dark,0,-2.25,5.46,2.1,.26,.12)
+  b(ape?shade:dark,0,-.95,5.29,ape?3.3:2.25,1.1,.86)
+  for(const s of sides){
+   b('140f10',s*(ape?.75:.48),-.92,5.74,.42,.36,.08)
+   const x=s*2.13
+   b(dark,x,.67,4.59,2.48,2.45,.4)
+   b(eye,x,.55,4.83,1.89,1.84,.18)
+   b('180f12',x,.72,4.96,1.2,1.35,.14)
+   b('fff8db',x-.38,1.17,5.07,.57,.59,.1)
+   b(monkey?face:tip,x,2.35,4.49,2.87,.52,.5)
+   const ear=chimp?3.86:monkey?3.2:2.65
+   b(coat,s*w*.54,.18,.55,ear,ear+1,1.65)
+   b(face,s*w*.56,.18,1.45,ear-.68,ear-.37,.61)
+   b(lip,s*w*.56,.08,1.82,ear-1.52,ear-1.24,.25)
+   if(monkey)b(face,s*4.25,.18,3.31,1.6,5.6,2.22)
+   if(ape)b(shade,s*4.65,-1.21,3.66,1.27,4.8,1.64)
+   if(id===2){
+    b(tip,s*5.1,-.88,2.3,1.84,6.12,3.57)
+    b(coat,s*4.55,-3.4,2.08,1.34,2.25,2.55)
+   }
+   if(chimp)b(tip,s*4.59,-1.86,3.25,1.29,3.81,1.16)
+  }
+  if(monkey)b(shade,0,4.35,.6,6,2.45,5.3)
+  if(ape)b(tip,0,4.51,.32,4.1,1.67,4.42)
+  if(chimp)b(coat,-.72,4.8,.03,3.45,1.85,4.14)
+  if(id===2)for(let i=-1;i<=1;i++)b(i?coat:tip,i*1.66,4.82,.7,1.6,i?1.96:3.6,3.7)
+ })
+ infant.position.copyFrom(head.position)
+ infant.setEnabled(false)
  for(const s of sides){
   if(!display){
    const colors=[coat,shade,tip,face,lip,dark]
@@ -184,7 +231,7 @@ function primate(id,look){
   }
  }
  const grips=display?[]:rig(root,part,[coat,shade,tip,monkey?lip:face],id)
- return {base,restZ:head.position.z,grips,limbs,root,head,body,tail,y:head.position.y}
+ return {base,infant,adultHead:head,restZ:head.position.z,grips,limbs,root,head,body,tail,y:head.position.y}
 }
 return primate
 }
