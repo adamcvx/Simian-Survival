@@ -14,7 +14,9 @@ const clients=Array.from({length:100},(_,i)=>{
  socket.frames=0;socket.startBytes=0
  socket.on('message',raw=>{
   if(!socket.startBytes)socket.startBytes=socket._socket.bytesRead
-  const [time,count,me,,near]=JSON.parse(raw)
+  const packet=JSON.parse(raw)
+  if(packet.create)return socket.send(JSON.stringify({id:i%4,look:[1,2,3]}))
+  const [time,count,me,,near]=packet
   if(count===100&&near.length===99)socket.frames++
   socket.me=me
  })

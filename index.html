@@ -25,6 +25,26 @@ button:hover{background:#365643}button.on{background:#ffcf7a;color:#162e25}
 <canvas id="atlas" width="644" height="644" hidden></canvas><div id="actions" class="combat" aria-label="Survival skills"></div><div id="help">WASD Move · Shift Run · Space Jump · E Grip / Eat · F Take / Drop / Drink · LMB Strike / Throw · M Map · Esc Cursor</div>
 </div>
 <button id="network">Play online</button>
+<dialog id="creator">
+ <header><small>SHARED FOREST</small><h2>Create your character</h2></header>
+ <div class="layout"><div class="portrait"><canvas width="420" height="500"></canvas>Drag to rotate</div><section></section></div>
+ <footer><button class="back">Cancel</button><button class="on">Enter forest</button></footer>
+</dialog>
+<style>
+#creator{background:#102b23;color:#fff4cf;border:1px solid #9f9565;padding:24px;border-radius:16px;width:min(94vw,740px)}
+#creator::backdrop{background:#081c17b8}
+#creator small,#creator strong{color:#ffcf7a;letter-spacing:.09em}
+#creator h2{margin:4px 0 18px;font-size:25px}
+#creator .layout{display:grid;grid-template-columns:40% 1fr;align-items:center;gap:22px}
+#creator .portrait{border:1px solid #506649;background:radial-gradient(ellipse at 50% 80%,#658055,#233f34 75%);border-radius:12px;color:#d7e4c3;text-align:center;padding-bottom:10px;font-size:12px}
+#creator canvas{width:100%;height:auto;touch-action:none;cursor:grab}
+#creator section div{display:flex;gap:4px;margin:8px 0 18px;flex-wrap:wrap}
+#creator section button{padding:8px;font-size:13px;background:#294839}
+#creator section button[aria-pressed=true]{box-shadow:0 0 0 2px #ffcf7a;background:#446047}
+#creator .orb:after{content:'';display:block;width:17px;height:17px;background:radial-gradient(circle at 32% 27%,#fff9 0 10%,transparent 16%),var(--tone);border-radius:50%;box-shadow:inset -3px -4px #0004}
+#creator footer{text-align:right;margin-top:16px}
+@media(max-width:700px){#creator .layout{display:block}#creator canvas{height:180px;width:152px;margin:auto}#creator section{margin-top:14px}}
+</style>
 <dialog id="lobby">
  <button id="closeLobby" aria-label="Close">×</button>
  <small>SIMIAN SURVIVAL</small>
@@ -32,8 +52,9 @@ button:hover{background:#365643}button.on{background:#ffcf7a;color:#162e25}
  <form id="account">
   <label>Email<input required autocomplete="email" id="mail" type="email"></label>
   <label>Password<input required autocomplete="current-password" id="pass" minlength="8" type="password"></label>
-  <button class="on">Sign in &amp; play</button><button value="register">Register</button>
+  <button class="on">Sign in &amp; play</button><button value="register">Register</button><button type="button" id="forgot">Reset password</button>
  </form>
+ <form id="reset" hidden><label>New password<input id="newPass" required type="password" minlength="8" autocomplete="new-password"></label><button class="on">Set password</button></form>
  <div id="signed" hidden><button class="on" id="join">Join world</button><button id="signout">Sign out</button></div>
  <p id="message" role="status"></p>
 </dialog>

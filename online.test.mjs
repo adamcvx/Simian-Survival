@@ -24,6 +24,8 @@ try{
   await p.goto(origin)
   await p.waitForFunction(()=>window.simian?.().clock>.1)
   await p.click('#network')
+  await p.click('#creator .orb:nth-child(3)')
+  await p.click('#creator .on')
   return p
  }))
  const [a,b]=pages

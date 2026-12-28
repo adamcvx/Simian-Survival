@@ -35,6 +35,7 @@ const inventory=shared.hands(p,(kind,value)=>{
 const actor={online:true,p,hand:inventory,get d(){return hero},get yaw(){return facing},get tree(){return air||climb||hang||perch},
  get health(){return health},hurt(amount){health=max(0,health-amount);flash('Hit · −'+amount+' health')}}
 
+ const look=save.look||[0,0,0]
  const models=cast.map((c,i)=>({...c,...body(),age:save.ages?.[i]||0}))
  clock=start;id=save.id||0;hero=models[id];grow(hero,0)
  if(save.pos){
@@ -291,8 +292,8 @@ function step(dt){
  }
  const stats=()=>[health,food,water,energy,poison]
  return {actor,step,input,keys,
-  save:()=>({ages:models.map(m=>m.age),id,pos:[p.x,p.z],stats:stats(),remaining:actions.timers.map(t=>max(0,t-clock))}),
-  pose:()=>[slot,id,p.x,p.y,p.z,facing,hero.age,air,trees.indexOf(climb),hang&&{...hang,tree:trees.indexOf(hang.tree)},travel,vertical,inventory.snapshot(),hero.strike,catching],
+  save:()=>({look,ages:models.map(m=>m.age),id,pos:[p.x,p.z],stats:stats(),remaining:actions.timers.map(t=>max(0,t-clock))}),
+  pose:()=>[slot,id,p.x,p.y,p.z,facing,hero.age,air,trees.indexOf(climb),hang&&{...hang,tree:trees.indexOf(hang.tree)},travel,vertical,inventory.snapshot(),hero.strike,catching,look],
   own:()=>[stats(),actions.timers,mood,picked,rushUntil,senseUntil,notice,noticeUntil,trees.indexOf(perch)]
  }
 }

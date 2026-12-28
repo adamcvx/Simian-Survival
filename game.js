@@ -81,7 +81,16 @@ const net=network(()=>[[...keys],yaw,pitch],data=>{
  snapshot=data
  const [time,,me,own,near,npcs,hidden,items]=data
  clock=time
- if(id!==me[1])choose(me[1])
+ if(!previous){
+  inventory.reset()
+  for(const [i,d] of cast.entries()){
+   for(const mesh of d.base.getChildMeshes())shadows.removeShadowCaster(mesh,false)
+   d.base.dispose()
+   Object.assign(d,make(i,me[15]))
+   for(const m of d.tail)m.origin=m.position.clone()
+  }
+ }
+ if(!previous||id!==me[1])choose(me[1])
  ;[[health,food,water,energy,poison],,mood,picked,rushUntil,senseUntil,notice,noticeUntil]=own
  actions.timers.splice(0,5,...own[1])
  perch=trees[own[8]]
@@ -119,7 +128,7 @@ const net=network(()=>[[...keys],yaw,pitch],data=>{
  for(const v of near){
   const [key,i,x,y,z]=v
   if(!peers.has(key)){
-   const d={...make(i),walk:cast[i].walk,run:cast[i].run,scale:cast[i].baseSize,age:v[6]}
+   const d={...make(i,v[15]),walk:cast[i].walk,run:cast[i].run,scale:cast[i].baseSize,age:v[6]}
    for(const m of d.tail)m.origin=m.position.clone()
    const pos=new V(x,y,z)
    peers.set(key,{id:i,d,p:pos,yaw:v[5],hand:inventory.hands(pos,()=>{})})
@@ -311,7 +320,7 @@ canvas.onmousemove=e=>{
 }
 canvas.onwheel=e=>zoom=clamp(zoom+e.deltaY*.004,2.6,8)
 window.onkeydown=e=>{
- if($('lobby').open)return
+ if($('lobby').open||$('creator').open)return
  if(e.code==='Space')e.preventDefault()
  if(e.repeat)return
  keys.add(e.code)

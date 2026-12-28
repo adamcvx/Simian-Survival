@@ -1,3 +1,4 @@
+import {validLook} from '../../appearance.js'
 import {createServer} from 'node:http'
 import {WebSocketServer} from 'ws'
 import {grove} from '../../grove.js'
@@ -55,6 +56,21 @@ export function game(store){
     await writes.get(uid)
     const save=await store.load(uid)
     if(ws.readyState!==1)return
+    if(!save.look){
+     const choice=await new Promise(resolve=>{
+      const timer=setTimeout(()=>ws.close(4408,'Creation timed out'),300000)
+      ws.once('close',()=>{clearTimeout(timer);resolve(null)})
+      ws.once('message',raw=>{
+       clearTimeout(timer)
+       try{resolve(JSON.parse(raw.toString()))}catch{resolve(null)}
+      })
+      ws.send(JSON.stringify({create:true,id:save.id??0}))
+     })
+     if(!choice||!validLook(choice.look)||!Number.isInteger(choice.id)||choice.id<0||choice.id>3)return ws.close(4400,'Invalid appearance')
+     save.id=choice.id;save.look=choice.look
+     await store.save(uid,save)
+     if(ws.readyState!==1)return
+    }
     world??=init()
     const a=spawn(world.inventory,world.trees,time,save,++slot)
     a.ws=ws;a.last=Date.now();players.set(uid,a)

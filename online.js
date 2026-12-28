@@ -1,4 +1,5 @@
-import {login,signup,logout,getUser,handleAuthCallback} from '@netlify/identity'
+import {createCharacter} from './creator.js'
+import {requestPasswordRecovery,recoverPassword,login,signup,logout,getUser,handleAuthCallback} from '@netlify/identity'
 const $=id=>document.getElementById(id)
 export function network(sample,receive){
  const button=$('network'),dialog=$('lobby'),form=$('account'),message=$('message')
@@ -19,12 +20,20 @@ export function network(sample,receive){
   last=Date.now()
   socket.onmessage=e=>{
    const data=JSON.parse(e.data)
+   if(data.create){
+    last=Date.now()
+    createCharacter(data.id,choice=>{last=Date.now();socket.send(JSON.stringify(choice))},()=>{
+     active=false;socket.close();button.textContent='Play online';show()
+    })
+    return
+   }
    last=Date.now();button.dataset.played='1';received=true;retries=0
    button.textContent=data[1]+' online · Leave'
    receive(data)
   }
   socket.onclose=e=>{
    if(!active)return
+   if($('creator').open){$('creator').close();return}
    if(e.code===4401||e.code===4409||e.code===4413||++retries>5){
     active=false
     if(received||button.dataset.played){alert(e.reason||'World unavailable');location.replace(location.pathname);return}
@@ -37,6 +46,7 @@ export function network(sample,receive){
  }
  setInterval(()=>{
   if(!active)return
+  if($('creator').open)return
   if(document.hidden&&Date.now()-lastInput>120000){active=false;socket.close();location.replace(location.pathname);return}
   if(Date.now()-last>15000)socket?.close()
   else send()
@@ -70,7 +80,26 @@ export function network(sample,receive){
    form.reset()
   }catch(err){message.textContent=err.message}
  }
- if(location.hash.includes('token'))handleAuthCallback().then(show).catch(()=>{dialog.showModal();message.textContent='Invalid or expired link.'})
+ $('forgot').onclick=async()=>{
+  if(!$('mail').reportValidity())return
+  try{
+   await requestPasswordRecovery($('mail').value.trim())
+   message.textContent='Check your inbox for a reset link.'
+  }catch(err){message.textContent=err.message}
+ }
+ const recovery=new URLSearchParams(location.hash.slice(1)).get('recovery_token')
+ if(recovery){
+  history.replaceState(null,'',location.pathname)
+  dialog.showModal();form.hidden=true;$('reset').hidden=false
+  $('reset').onsubmit=async e=>{
+   e.preventDefault()
+   try{
+    await recoverPassword(recovery,$('newPass').value)
+    $('reset').reset();$('reset').hidden=true
+    await show()
+   }catch(err){message.textContent=err.message}
+  }
+ }else if(location.hash.includes('token'))handleAuthCallback().then(show).catch(()=>{dialog.showModal();message.textContent='Invalid or expired link.'})
  else if(location.search==='?join')show()
  return {send,online}
 }

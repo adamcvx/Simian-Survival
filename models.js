@@ -1,3 +1,4 @@
+import {colors as palette} from './appearance.js'
 import {makeLimb} from './gait.js'
 import {Quaternion} from '@babylonjs/core/Maths/math.vector.js'
 import {rig} from './climbing.js'
@@ -45,12 +46,9 @@ function island(root){
   }
  })
 }
-function primate(id){
+function primate(id,look){
  const monkey=id===0,ape=id===1,chimp=id===3
- const [coat,shade,tip,face,lip,dark]=[
- ['594032','332623','816047','f2c88d','cc885b','45251f'],
- ['373641','22202b','5c5964','514952','6a5b58','211c23'],
- ['b84a21','7b311e','eb7828','54403c','91705c','301e21'],['352e2a','211d20','53463d','a16b50','d59a70','35201e']][id]
+ const [coat,shade,tip,face,lip,dark,eye]=palette(id,look)
  const base=new TransformNode('Island',scene)
  if(display){base.position.x=(1-id)*38;island(base)}
  const root=new TransformNode('Body pivot',scene);root.parent=base
@@ -109,7 +107,7 @@ function primate(id){
   for(const s of sides){
    b('160f13',s*(monkey?.48:1),-.94,6.73,monkey?.49:.94,.52,.16)
    b(ape?shade:coat,s*w*.51,0,0,2,3,2)
-   b(monkey?'d58c62':face,s*w*.54,0,.7,1.55,2,1)
+   b(monkey&&!look?.[1]?'d58c62':face,s*w*.54,0,.7,1.55,2,1)
    if(monkey){
     b(face,s*3.9,.65,3,2,6,3)
     b('ffdc95',s*3,-2,3.9,2,3,1.6)
@@ -118,7 +116,7 @@ function primate(id){
     b(coat,s*4.3,-.1,3.7,2.6,6.8,2)
     b(shade,s*3.8,-2.5,4.5,1.4,4,1.4)
     b('422923',s*6.1,.25,1.7,2.65,4.6,1.8)
-    b('cf8360',s*6.25,.25,2.7,2.15,3.5,.6)
+    b(look?.[1]?face:'cf8360',s*6.25,.25,2.7,2.15,3.5,.6)
     b('874735',s*6.25,.18,3.05,1.1,2,.3)
     b(coat,s*2,3.6,4,3.45,1.84,2.21)
    }else if(ape){
@@ -136,7 +134,7 @@ function primate(id){
    const x=s*(monkey?2.25:2)
    b(monkey?'b97845':dark,x,1,4.94,monkey?2.6:3.3,2.45,.55)
    b('180f13',x,.92,5.28,monkey?1.72:1.55,monkey?2:1.23,.44)
-   b('cd812a',x,.86,5.52,.89,monkey?1.31:.81,.12)
+   b(eye,x,.86,5.52,.89,monkey?1.31:.81,.12)
    b('160e10',x,.99,5.6,.52,.74,.1)
    b('fff5ce',x+.24,1.25,5.67,.32,.3,.09)
    b(monkey?'ffe2a8':ape?'322c35':'795548',x,monkey?2.48:2.15,5,monkey?3.1:3.85,ape?1.48:1,1.35)
