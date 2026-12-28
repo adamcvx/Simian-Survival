@@ -57,6 +57,8 @@ export function network(sample,receive){
    window.open('https://simian-survival.netlify.app/?join','_blank','noopener');return
   }
   dialog.showModal()
+  form.hidden=true;$('signed').hidden=true
+  message.textContent='Checking session…'
   const user=await getUser()
   form.hidden=!!user;$('signed').hidden=!user
   message.textContent=user?'Signed in as '+user.email:'New here? Register, then confirm your email. Online progress is separate from solo play.'
@@ -91,6 +93,7 @@ export function network(sample,receive){
  if(recovery){
   history.replaceState(null,'',location.pathname)
   dialog.showModal();form.hidden=true;$('reset').hidden=false
+  dialog.addEventListener('close',()=>{$('reset').hidden=true},{once:true})
   $('reset').onsubmit=async e=>{
    e.preventDefault()
    try{

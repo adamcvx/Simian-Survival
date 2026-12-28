@@ -503,7 +503,8 @@ pose();view();hud()
 await scene.whenReadyAsync()
 engine.runRenderLoop(()=>{
  let dt=min(engine.getDeltaTime()/1000,.1)
- if(net.online())onlineStep(dt)
+ // Once replicated actors replace solo AI, never run local AI during navigation.
+ if(snapshot||net.online())onlineStep(dt)
  else while(dt>0){const h=min(dt,1/90);step(h);dt-=h}
  pose();view();hud();scene.render()
 })
