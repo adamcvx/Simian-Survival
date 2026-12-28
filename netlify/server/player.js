@@ -269,15 +269,12 @@ function step(dt){
  food=max(0,food-dt*(moving?.12:.06))
 }
 
- let swap=0
+
  function input([buttons,dir,tilt,event]){
   if(!Array.isArray(buttons)||!Number.isFinite(dir)||!Number.isFinite(tilt))return
   keys.clear();buttons.forEach(k=>keys.add(k));yaw=dir%6.283185307179586;pitch=clamp(tilt,-.73,1.18)
   if(typeof event!=='string')return
   if(/^Digit[1-5]$/.test(event))useSkill(+event[5]-1)
-  if(/^Key[ZXCV]$/.test(event)&&clock>=swap&&!actor.tree){
-   id='ZXCV'.indexOf(event[3]);hero=models[id];grow(hero,0);swap=clock+1
-  }
   if(event==='Space')jump()
   if(event==='KeyQ')lowerToBranch()
   if(event==='KeyE'){

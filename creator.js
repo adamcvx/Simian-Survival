@@ -1,3 +1,4 @@
+import {stage,stages} from './growth.js'
 import {Engine} from '@babylonjs/core/Engines/engine.js'
 import {Scene} from '@babylonjs/core/scene.js'
 import {FreeCamera} from '@babylonjs/core/Cameras/freeCamera.js'
@@ -9,9 +10,11 @@ import {models} from './models.js'
 import {advance,animate} from './gait.js'
 import {species,palettes,colors} from './appearance.js'
 
-export function createCharacter(id,submit,cancel){
+export function createCharacter({characters,last,limit},submit,cancel){
  const dialog=document.getElementById('creator'),canvas=dialog.querySelector('canvas')
- const look=[0,0,0],controls=dialog.querySelector('section')
+ let look,id,selected,creating
+ const field=dialog.querySelector('input'),title=dialog.querySelector('h2'),enter=dialog.querySelector('.on'),back=dialog.querySelector('.back')
+ const controls=dialog.querySelector('section')
  dialog.showModal()
  const engine=new Engine(canvas,true),scene=new Scene(engine)
  const cam=new FreeCamera('Portrait',new V(0,20,58),scene)
@@ -27,6 +30,7 @@ export function createCharacter(id,submit,cancel){
   for(const m of d.tail)m.origin=m.position.clone()
   advance(d,id,.01,0,true,0,0,0)
   controls.replaceChildren()
+  if(!creating)return
   const base=colors(id)
   for(let i=-1;i<3;i++){
    const row=document.createElement('div')
@@ -49,7 +53,46 @@ export function createCharacter(id,submit,cancel){
    })
   }
  }
- draw()
+ function select(index){
+  selected=index
+  creating=index===characters.length
+  const current=characters[index]
+  id=current?.id??0
+  look=current?.look.slice()||[0,0,0]
+  field.value=current?.name||''
+  field.parentElement.hidden=!!current?.name
+  field.setCustomValidity('')
+  title.textContent=creating?'Create character':'Your characters'
+  enter.textContent=creating?'Create & enter':'Enter forest'
+  back.textContent=creating&&characters.length?'Back':'Cancel'
+  controls.classList.toggle('roster',!creating)
+  draw()
+  if(!creating){
+   characters.forEach((c,i)=>{
+    const row=document.createElement('button')
+    row.className='slot'
+    row.setAttribute('aria-pressed',String(i===index))
+    const dot=document.createElement('i')
+    const [fur,,,skin]=colors(c.id,c.look)
+    dot.style.background='linear-gradient(135deg,#'+fur+' 55%,#'+skin+' 55%)'
+    const text=document.createElement('span')
+    text.textContent=c.name||'Choose a name'
+    const desc=document.createElement('small')
+    desc.textContent=species[c.id]+' · '+stages[stage(c.age)]+' · '+c.age.toFixed(2)+'%'
+    text.append(desc);row.append(dot,text)
+    row.onclick=()=>select(i)
+    controls.append(row)
+   })
+   if(characters.length<limit){
+    const add=document.createElement('button')
+    add.className='add'
+    add.textContent='+ New character   ·   '+characters.length+' / '+limit
+    add.onclick=()=>select(characters.length)
+    controls.append(add)
+   }
+  }
+ }
+ select(last)
  canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
  canvas.onpointermove=e=>{if(e.buttons)angle+=e.movementX*.015}
  engine.runRenderLoop(()=>{
@@ -60,6 +103,15 @@ export function createCharacter(id,submit,cancel){
  })
  dialog.onclose=()=>{engine.dispose();if(dialog.returnValue!=='enter')cancel()}
  dialog.returnValue=''
- dialog.querySelector('.on').onclick=()=>{dialog.close('enter');submit({id,look})}
- dialog.querySelector('.back').onclick=()=>dialog.close('')
+ field.oninput=()=>field.setCustomValidity('')
+ enter.onclick=()=>{
+  const name=field.value.trim()
+  if(!characters[selected]?.name){
+   if(!/^[A-Za-z][A-Za-z0-9 '-]{1,17}$/.test(name))field.setCustomValidity('Use 2–18 characters starting with a letter. Letters, numbers, spaces, hyphens and apostrophes are allowed.')
+   else if(characters.some(c=>c.name.toLowerCase()===name.toLowerCase()))field.setCustomValidity('You already have a character with this name.')
+   if(!field.reportValidity())return
+  }
+  dialog.close('enter');submit({slot:selected,id,look,name})
+ }
+ back.onclick=()=>creating&&characters.length?select(last):dialog.close('')
 }

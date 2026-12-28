@@ -1,18 +1,18 @@
 # Simian Survival
 
-On Windows, run Play Simian Survival.cmd to open the game in a standalone Chrome window. Keep the server terminal open while playing. Click the game to capture the mouse and press Escape to release it.
+On Windows, run Play Simian Survival.cmd to open the game in a standalone Chrome window. Click the game to capture the mouse and press Escape to release it.
 
 Requires Node.js with npm and Google Chrome. Dependencies are installed locally. To restore them on a fresh machine, run npm ci here.
 
-- npm start opens Chrome and starts or reuses the local game server.
-- npm run dev starts the server only at http://127.0.0.1:5191/
+- npm start opens the hosted game in Chrome.
+- npm run dev starts the Vite test server at http://127.0.0.1:5191/
 - Visit http://127.0.0.1:5191/primates.html for the model viewer.
-- npm test runs the browser tests with the server running.
+- npm test runs the roster, socket and browser tests with Vite running.
 - npm run build builds both pages into dist.
 
 ## Traversal
 
-Z, X, C and V select capuchin, silverback, orangutan and chimpanzee. Press M to toggle the map.
+Press M to toggle the map.
 
 Climb the tree ahead with E and W. On its right branch press Q to hang, hold Shift and pump A/D, then press Space while moving right to release. The hands reach automatically during swing jumps. For ordinary jumps use E to reach. W pulls up and E releases a grip. F picks up a nearby item. Press E to eat, F again to drop, or left-click to throw. Loose items disappear after 30 seconds.
 
@@ -26,13 +26,13 @@ Press F at the water’s edge to scoop and drink 10 water. Figs restore 24 food 
 
 Press M to see the ten regions and eight home ranges. Dashed circles mark troop territory, large dots mark leaders and red dots mark fighters. Each troop starts with four relatives. Older members guide the troop, slow down for youngsters and defend the territory. Youngsters seek safety when fighting starts.
 
-Each playable species grows from infant to juvenile at 25%, subadult at 65% and adult at 100%. Reaching adulthood takes 48 hours of active simulation. Progress saves locally for each species every ten seconds, on switching and on leaving the page. Wild troops grow during play and reset on reload.
+Each playable species grows from infant to juvenile at 25%, subadult at 65% and adult at 100%. Reaching adulthood takes 48 hours of active simulation. Each named character grows independently during online play.
 
 With the mouse captured and hands empty, left-click or press R to strike a nearby simian on the ground. A strike costs 6 stamina. Face the target through the wind-up. Carrying food changes left-click to throw. Wild adults can retaliate. Leave their territory to break contact.
 
 ## Shared forest
 
-Use [Play online](https://simian-survival.netlify.app/?join) to register and confirm your email. Escape releases the mouse. Use Leave to return to solo play. Online progress is separate from the local species saves.
+Use [Play online](https://simian-survival.netlify.app/?join) to register and confirm your email. Escape releases the mouse. Use Leave to return to the account menu. Choose Your characters to play another character. Each account has five slots and each character has a permanent species. Existing accounts name their original character on first entry. Names are unique within the account. No offline world runs.
 
 Netlify builds main with npm run build. Only /world/* reaches the single Netlify Server instance. The multiplayer client uses one same-origin WebSocket at /world/play and no gameplay HTTP polling. The server verifies Identity before joining, simulates movement and combat at 30 Hz, and sends compressed snapshots at 10 Hz with a 32-unit player visibility radius. The server accepts 128 accounts. GET /world/status reports initialization and population.
 

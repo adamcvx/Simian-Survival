@@ -1,4 +1,4 @@
-import {validLook} from '../../appearance.js'
+import {roster,list,select} from './roster.js'
 import {createServer} from 'node:http'
 import {WebSocketServer} from 'ws'
 import {grove} from '../../grove.js'
@@ -54,25 +54,28 @@ export function game(store){
     if(players.size+pending.size>=capacity)return ws.close(4413,'World full')
     pending.add(uid);reserved=true
     await writes.get(uid)
-    const save=await store.load(uid)
+    const account=roster(await store.load(uid))
     if(ws.readyState!==1)return
-    if(!save.look){
-     const choice=await new Promise(resolve=>{
-      const timer=setTimeout(()=>ws.close(4408,'Creation timed out'),300000)
-      ws.once('close',()=>{clearTimeout(timer);resolve(null)})
-      ws.once('message',raw=>{
-       clearTimeout(timer)
-       try{resolve(JSON.parse(raw.toString()))}catch{resolve(null)}
-      })
-      ws.send(JSON.stringify({create:true,id:save.id??0}))
+    const choice=await new Promise(resolve=>{
+     const timer=setTimeout(()=>ws.close(4408,'Selection timed out'),300000)
+     ws.once('close',()=>{clearTimeout(timer);resolve(null)})
+     ws.once('message',raw=>{
+      clearTimeout(timer)
+      try{resolve(JSON.parse(raw.toString()))}catch{resolve(null)}
      })
-     if(!choice||!validLook(choice.look)||!Number.isInteger(choice.id)||choice.id<0||choice.id>3)return ws.close(4400,'Invalid appearance')
-     save.id=choice.id;save.look=choice.look
-     await store.save(uid,save)
-     if(ws.readyState!==1)return
-    }
+     ws.send(JSON.stringify(list(account)))
+    })
+    const save=select(account,choice)
+    if(!save)return ws.close(4400,'Invalid character selection')
+    await store.save(uid,account)
+    if(ws.readyState!==1)return
     world??=init()
     const a=spawn(world.inventory,world.trees,time,save,++slot)
+    const checkpoint=a.save
+    a.save=()=>{
+     account.characters[account.last]={name:save.name,...checkpoint()}
+     return structuredClone(account)
+    }
     a.ws=ws;a.last=Date.now();players.set(uid,a)
     ws.on('close',()=>{
      players.delete(uid);a.actor.disconnected=true

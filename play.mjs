@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url'
 
 const root=fileURLToPath(new URL('./',import.meta.url))
 const url='http://127.0.0.1:5191/'
+if(process.argv.includes('--server')){
 const existing=await fetch(url,{signal:AbortSignal.timeout(3000)}).catch(()=>null)
 if(existing){
  if(!existing.ok||!(await existing.text()).includes('Simian Survival'))throw Error('Port 5191 is busy')
@@ -14,9 +15,9 @@ if(existing){
  await server.listen()
  console.log('Simian Survival running at '+url+' — keep this window open while playing.')
 }
-if(!process.argv.includes('--server')){
+}else{
  const chrome=[process.env.ProgramFiles,process.env.LOCALAPPDATA,process.env['ProgramFiles(x86)']]
   .filter(Boolean).map(base=>join(base,'Google','Chrome','Application','chrome.exe')).find(path=>existsSync(path))
  if(!chrome)throw Error('Install Chrome for standalone mode')
- spawn(chrome,['--app='+url],{detached:true,stdio:'ignore'}).unref()
+ spawn(chrome,['--app=https://simian-survival.netlify.app/'],{detached:true,stdio:'ignore'}).unref()
 }

@@ -15,7 +15,7 @@ const clients=Array.from({length:100},(_,i)=>{
  socket.on('message',raw=>{
   if(!socket.startBytes)socket.startBytes=socket._socket.bytesRead
   const packet=JSON.parse(raw)
-  if(packet.create)return socket.send(JSON.stringify({id:i%4,look:[1,2,3]}))
+  if(packet.characters)return socket.send(JSON.stringify({slot:0,name:"Player"+i,id:i%4,look:[1,2,3]}))
   const [time,count,me,,near]=packet
   if(count===100&&near.length===99)socket.frames++
   socket.me=me
@@ -23,7 +23,7 @@ const clients=Array.from({length:100},(_,i)=>{
  return socket
 })
 await Promise.all(clients.map(c=>once(c,'open')))
-const timer=setInterval(()=>clients.forEach((c,i)=>c.send(JSON.stringify([['KeyW'],i*.06+performance.now()/1000,0]))),50)
+const timer=setInterval(()=>clients.forEach((c,i)=>c.me&&c.send(JSON.stringify([['KeyW'],i*.06+performance.now()/1000,0]))),50)
 await new Promise(r=>setTimeout(r,6500))
 clearInterval(timer)
 const min=Math.min(...clients.map(c=>c.frames))
@@ -35,6 +35,9 @@ await Promise.all(clients.map(c=>{c.close();return once(c,'close')}))
 await new Promise(r=>setTimeout(r,100))
 assert.equal(saves.size,100)
 const c=connect(1)
+const roster=JSON.parse((await once(c,'message'))[0])
+assert.equal(roster.characters[0].name,'Player0')
+c.send(JSON.stringify({slot:0}))
 assert(JSON.parse((await once(c,'message'))[0])[2][6]>=clients[0].me[6])
 c.close()
 server.close()

@@ -4,30 +4,41 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#193e35;color:#fff4cf;font:600 14px system-ui;overflow:hidden}
 canvas{display:block;width:100vw;height:100vh;outline:none}#hud{pointer-events:none;position:fixed;inset:0}
-#prompt,#picker{position:absolute;background:#102820eb;border:1px solid #e2c68975;border-radius:10px;box-shadow:0 3px 0 #13271c66}
-#prompt,#picker{left:50%;transform:translateX(-50%);text-align:center}
+#prompt{position:absolute;background:#102820eb;border:1px solid #e2c68975;border-radius:10px;box-shadow:0 3px 0 #13271c66}
+#prompt{left:50%;transform:translateX(-50%);text-align:center}
 
-#prompt{bottom:90px;padding:10px 18px;color:#ffda8b}#picker{top:15px;display:flex;pointer-events:auto;padding:4px}
+#prompt{bottom:90px;padding:10px 18px;color:#ffda8b}
 button{background:transparent;color:#f5eccc;border:none;font:inherit;cursor:pointer;padding:9px 14px;border-radius:6px}
 button:hover{background:#365643}button.on{background:#ffcf7a;color:#162e25}
 #dot{width:6px;height:6px;background:#ffefbd;border:1px solid #382d22;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
 
 #atlas[hidden]{display:none}#atlas{position:fixed;width:min(74vh,90vw);height:auto;top:49%;left:50%;transform:translate(-50%,-50%);border:4px solid #ffdd94;border-radius:12px;box-shadow:0 10px 60px #10232299}
-#picker{white-space:nowrap}
-#picker button{padding:8px}
 
 
-</style><link rel="stylesheet" href="./survival.css"></head><body>
+
+
+</style><link rel="stylesheet" href="./survival.css"><style>
+body{background:radial-gradient(ellipse at top,#315d45,transparent 70%),linear-gradient(130deg,#142d24,#0a1d1a)}
+body:not(.playing) #world,body:not(.playing) #hud,body:not(.playing) #network,.playing #waiting{display:none}
+#waiting{height:100vh;display:grid;place-items:center;color:#ffcf7a;font-size:20px}
+body:has(dialog[open]) #waiting{visibility:hidden}
+#creator .slot,#creator .add{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin-bottom:8px;text-align:left}
+#creator .slot span{font-size:16px}
+#creator .slot small,#naming small{display:block;font-size:12px;letter-spacing:0;color:#c8dabc;margin-top:4px}
+#creator .slot i{height:32px;width:32px;border-radius:50%;border:2px solid #d3bc85}
+#creator .add{justify-content:center;border:1px dashed #79946b;color:#ffcf7a}
+#naming input{display:block;width:100%;padding:10px;margin:6px 0;background:#14231f;border:1px solid #64846c;border-radius:6px;color:white;font:inherit}
+</style></head><body><div id="waiting">Simian Survival</div>
 <canvas id="world" tabindex="0"></canvas>
 <div id="hud">
-<div id="picker"><button>Z · Capuchin</button><button>X · Gorilla</button><button>C · Orangutan</button><button>V · Chimp</button></div>
+
 <div hidden id="dot"></div><div id="prompt"></div>
 <canvas id="atlas" width="644" height="644" hidden></canvas><div id="actions" class="combat" aria-label="Survival skills"></div><div id="help">WASD Move · Shift Run · Space Jump · E Grip / Eat · F Take / Drop / Drink · LMB Strike / Throw · M Map · Esc Cursor</div>
 </div>
 <button id="network">Play online</button>
 <dialog id="creator">
  <header><small>SHARED FOREST</small><h2>Create your character</h2></header>
- <div class="layout"><div class="portrait"><canvas width="420" height="500"></canvas>Drag to rotate</div><section></section></div>
+ <div class="layout"><div class="portrait"><canvas width="420" height="500"></canvas>Drag to rotate</div><div><section></section><label id="naming">Character name<input maxlength="18" autocomplete="off" placeholder="Enter a name"><small>Species is permanent once created.</small></label></div></div>
  <footer><button class="back">Cancel</button><button class="on">Enter forest</button></footer>
 </dialog>
 <style>
@@ -46,16 +57,16 @@ button:hover{background:#365643}button.on{background:#ffcf7a;color:#162e25}
 @media(max-width:700px){#creator .layout{display:block}#creator canvas{height:180px;width:152px;margin:auto}#creator section{margin-top:14px}}
 </style>
 <dialog id="lobby">
- <button id="closeLobby" aria-label="Close">×</button>
+ 
  <small>SIMIAN SURVIVAL</small>
- <h2>Shared forest</h2>
+ <h2>Welcome to the forest</h2>
  <form id="account">
   <label>Email<input required autocomplete="email" id="mail" type="email"></label>
   <label>Password<input required autocomplete="current-password" id="pass" minlength="8" type="password"></label>
-  <button class="on">Sign in &amp; play</button><button value="register">Register</button><button type="button" id="forgot">Reset password</button>
+  <button class="on">Sign in</button><button value="register">Register</button><button type="button" id="forgot">Reset password</button>
  </form>
  <form id="reset" hidden><label>New password<input id="newPass" required type="password" minlength="8" autocomplete="new-password"></label><button class="on">Set password</button></form>
- <div id="signed" hidden><button class="on" id="join">Join world</button><button id="signout">Sign out</button></div>
+ <div id="signed" hidden><button class="on" id="join">Your characters</button><button id="signout">Sign out</button></div>
  <p id="message" role="status"></p>
 </dialog>
 <style>
@@ -70,4 +81,4 @@ button:hover{background:#365643}button.on{background:#ffcf7a;color:#162e25}
 #lobby input{display:block;width:100%;margin:6px 0 16px;background:#213d35;border:1px solid #627e6a;color:white;padding:10px;border-radius:6px;font:inherit}
 #message{line-height:1.5;margin-bottom:0;color:#c7dcba}
 </style>
-<script type="module" src="./game.js"></script></body></html>
+<script type="module" src="./online.js"></script></body></html>

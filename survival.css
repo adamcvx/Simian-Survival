@@ -68,11 +68,11 @@
 .combat button:nth-child(5) aside{right:0}
 #context{display:flex;justify-content:space-between;gap:5px;color:#ffda87}
 #status{color:#d4e4ce;text-align:right}
-#picker{top:12px;border-radius:6px}
+
 #prompt{padding:7px 12px;border-radius:5px;width:max-content;max-width:95vw}
 #atlas{z-index:4}
 #help{bottom:8px;font-size:12px}
-@media(max-width:620px){#picker button{font-size:11px;padding:6px}.combat svg.skill{width:32px;margin-left:12px}.combat kbd{font-size:9px}.combat button{font-size:10px}#help{font-size:10px}#context{letter-spacing:0}.combat button:nth-child(n+3) aside{right:0}.combat button:nth-child(2) aside{left:-45px}}
+@media(max-width:620px){.combat svg.skill{width:32px;margin-left:12px}.combat kbd{font-size:9px}.combat button{font-size:10px}#help{font-size:10px}#context{letter-spacing:0}.combat button:nth-child(n+3) aside{right:0}.combat button:nth-child(2) aside{left:-45px}}
 @media(max-height:540px){#actions.combat{bottom:6px}#help{display:none}#hud:has(.combat) #prompt{bottom:154px}}
 
 #growthTrack{margin-top:5px}#hud:has(.combat) #prompt{bottom:231px}@media(max-height:540px){#hud:has(.combat) #prompt{bottom:181px}}
