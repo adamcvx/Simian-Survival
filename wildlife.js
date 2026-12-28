@@ -1,7 +1,7 @@
 import {disputes,strikePose} from './melee.js'
 import {grow} from './growth.js'
-import {Vector3 as V} from '@babylonjs/core/Maths/math.vector'
-import {Color3} from '@babylonjs/core/Maths/math.color'
+import {Vector3 as V} from '@babylonjs/core/Maths/math.vector.js'
+import {Color3} from '@babylonjs/core/Maths/math.color.js'
 import {ground,edge} from './world.js'
 import {animate,advance} from './gait.js'
 import {climbingPose} from './climbing.js'
@@ -310,5 +310,5 @@ export function wildlife(make,cast,trees,fruit,inventory,player,flash,actor){
   }
   return true
  })
- return {animals,step,pose,strike:combat.start}
+ return {animals,step,pose,hit:combat.hit,strike:combat.start}
 }

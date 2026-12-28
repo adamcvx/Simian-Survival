@@ -1,7 +1,7 @@
 import {materialTile,faceUV,atlasWidth,atlasHeight} from './textures.js'
-import {Mesh} from '@babylonjs/core/Meshes/mesh'
-import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData'
-import {Color3} from '@babylonjs/core/Maths/math.color'
+import {Mesh} from '@babylonjs/core/Meshes/mesh.js'
+import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData.js'
+import {Color3} from '@babylonjs/core/Maths/math.color.js'
 const palette=new Map()
 const whole=[[-1,1,-1,1]]
 export function batch(scene,mat,name,parent,clip=null,skin=null){

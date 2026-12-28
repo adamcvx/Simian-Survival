@@ -1,4 +1,4 @@
-import {Vector3 as V} from '@babylonjs/core/Maths/math.vector'
+import {Vector3 as V} from '@babylonjs/core/Maths/math.vector.js'
 
 // Branch bounds are shared by landing, grabbing and rendering.
 export const span=3.25

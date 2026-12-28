@@ -1,6 +1,6 @@
-import {Vector3 as V,Quaternion} from '@babylonjs/core/Maths/math.vector'
-import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial'
-import {Color3} from '@babylonjs/core/Maths/math.color'
+import {Vector3 as V,Quaternion} from '@babylonjs/core/Maths/math.vector.js'
+import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js'
+import {Color3} from '@babylonjs/core/Maths/math.color.js'
 import {batch} from './batch.js'
 import {ground,edge} from './world.js'
 import {onBranch} from './climbing.js'
@@ -10,10 +10,11 @@ const {sin,cos,min,max,abs,hypot}=Math
 const ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)}
 const nutrition={fig:24,meat:32,grub:8,beetle:6,poo:2,water:0}
 export function forage(scene,fruit,trees,player,onConsume){
- const material=new StandardMaterial('Forage',scene)
- material.specularColor=Color3.Black()
+ const material=scene&&new StandardMaterial('Forage',scene)
+ if(scene)material.specularColor=Color3.Black()
  const templates={}
  function create(kind){
+  if(!scene)return {position:V.Zero(),rotation:{},setEnabled(){},dispose(){}}
   if(!templates[kind]){
    const part=batch(scene,material,kind),b=part.box
    if(kind==='fig'){
@@ -115,7 +116,7 @@ export function forage(scene,fruit,trees,player,onConsume){
  function release(kind,point,velocity,thrown=false){
   const mesh=create(kind)
   mesh.position.copyFrom(point)
-  loose.push({kind,mesh,flying:velocity,thrown,expires:now+30})
+  loose.push({kind,mesh,owner:p,flying:velocity,thrown,expires:now+30})
  }
  function poop(facing){
   release('poo',new V(p.x-.69*sin(facing),p.y+.42,p.z-.69*cos(facing)),new V(0,.4,0))
@@ -123,7 +124,7 @@ export function forage(scene,fruit,trees,player,onConsume){
  function toss(yaw,pitch){
   if(!held||action)return
   const a=.34-pitch,v=10*cos(a)
-  const origin=held.mesh.computeWorldMatrix(true).getTranslation()
+  const origin=!scene?V.Zero():held.mesh.computeWorldMatrix(true).getTranslation()
   if(!held.mesh.parent)origin.set(p.x,p.y+.8,p.z)
   release(held.kind,origin,new V(sin(yaw)*v,10*sin(a),cos(yaw)*v),true)
   held.mesh.dispose();held=null
@@ -162,7 +163,7 @@ export function forage(scene,fruit,trees,player,onConsume){
      v.x=v.z=0
     }
    }
-   if(start&&impact(start,q)){
+   if(start&&impact(start,q,f.owner)){
     f.mesh.dispose();loose.splice(i,1);continue
    }
    f.mesh.rotation.x+=dt*7
@@ -209,7 +210,13 @@ export function forage(scene,fruit,trees,player,onConsume){
   const f=closest()
   return f?'F  Pick up '+(f.kind||'fig')+(f.expires?' · '+Math.ceil(f.expires-now)+'s':''):shore()?'F  Scoop and drink water':''
  }
- return {interact,eat,step,pose,poop,toss,prompt,reset,get item(){return held?.kind},get busy(){return !!action}}
+ return {snapshot:()=>held?[held.kind,action,held.start,source?.asArray()]:null,
+ sync(data,time){
+  now=time
+  if(!data)return reset()
+  if(held?.kind!==data[0]){reset();held={kind:data[0],mesh:create(data[0])}}
+  action=data[1];held.start=data[2];source=data[3]?V.FromArray(data[3]):null
+ },interact,eat,step,pose,poop,toss,prompt,reset,get item(){return held?.kind},get busy(){return !!action}}
  }
- return Object.assign(hands(player,onConsume,true),{hands,sources,loose,onImpact(fn){impact=fn}})
+ return Object.assign(hands(player,onConsume,true),{create,hands,sources,loose,onImpact(fn){impact=fn}})
 }

@@ -1,16 +1,18 @@
 import {span} from './climbing.js'
-import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial'
-import {Color3} from '@babylonjs/core/Maths/math.color'
+import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial.js'
+import {Color3} from '@babylonjs/core/Maths/math.color.js'
 import {batch} from './batch.js'
 import {landscapeMaps} from './landscape-maps.js'
 
 import {ground,edge,biome} from './world.js'
 export function grove(scene,shadows){
- const material=new StandardMaterial('Grove',scene)
- material.specularColor=Color3.Black()
- landscapeMaps(scene,material)
+ const material=scene&&new StandardMaterial('Grove',scene)
+ if(scene)material.specularColor=Color3.Black()
+ if(scene)landscapeMaps(scene,material)
  const regions=new Map()
+ const noop={box(){}}
  function tile(x,z){
+  if(!scene)return {soil:noop,wood:noop}
   const i=Math.floor(x/16),j=Math.floor(z/16),key=i*100+j
   if(!regions.has(key))regions.set(key,{x:i*16+8,z:j*16+8,soil:batch(scene,material,'Vale'),wood:batch(scene,material,'Forest')})
   return regions.get(key)
@@ -43,6 +45,7 @@ export function grove(scene,shadows){
   }
  }
  function fig(x,y,z){
+  if(!scene)return fruit.push({mesh:{setEnabled(){}},x,y,z,ready:0})
   const f=batch(scene,material,'Berries')
   f.box('ff5425',0,.2,0,.39,.39,.39)
   f.box('ffa829',.13,.2,.1,.21,.26,.25)

@@ -13,8 +13,8 @@ const skills=[
   'M10 0h3v2h2v2H8V2h2zM6 5h10v1h2v2H4V6h2zM3 9h16v1h2v3H1v-3h2z']
 ]
 export function actionBar(use){
- const bar=document.getElementById('actions')
- const buttons=skills.map(([name,color,cd,cost,tip,path],i)=>{
+ const bar=use&&document.getElementById('actions')
+ const buttons=use&&skills.map(([name,color,cd,cost,tip,path],i)=>{
   const el=document.createElement('button')
   el.style.setProperty('--skill',color)
   el.setAttribute('aria-label',name)
@@ -23,10 +23,10 @@ export function actionBar(use){
   bar.append(el)
   return el
  })
- const meters=survivalHud(bar)
+ const meters=use&&survivalHud(bar)
  const timers=skills.map(()=>0)
  return {
-  activate(i,time,energy,apply){
+  timers,activate(i,time,energy,apply){
    const [name,,cd,cost]=skills[i]
    if(timers[i]>time)return name+' ready in '+Math.ceil(timers[i]-time)+'s'
    if(energy<cost)return 'Need '+cost+' stamina'

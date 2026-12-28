@@ -1,4 +1,4 @@
-import {Vector3 as V} from '@babylonjs/core/Maths/math.vector'
+import {Vector3 as V} from '@babylonjs/core/Maths/math.vector.js'
 import {reachHand} from './gait.js'
 
 const {hypot,cos,sin,abs,max,min,round}=Math
@@ -43,9 +43,10 @@ export function disputes(groups,trees,path,idle,move,player,flash){
  }
  function hurt(a,attacker,time){
   const damage=round(7+attacker.d.scale*93)
-  if(a===player){player.hurt(damage);return}
+  if(a===player||a.online){a.hurt(damage);return}
   a.health=max(0,a.health-damage);a.hurt=.32
-  if(attacker===player){
+  if(attacker===player||attacker.online){
+   const player=attacker
    flash(a.d.name+' struck')
    if(able(a))engage(a,player,a.territory,time)
    else if(!a.tree&&!a.hand.item)withdraw(a,time,true)
@@ -96,9 +97,9 @@ export function disputes(groups,trees,path,idle,move,player,flash){
   const b=a.enemy
   if(!b)return false
   const delta=gap(a.p,b.p)
-  if(!able(a)||!b.health||b.tree||time>a.until||delta>10||
+  if(!able(a)||b.disconnected||!b.health||b.tree||time>a.until||delta>10||
      gap(b.p,a.border)>a.border.radius+1||gap(a.p,a.border)>a.border.radius+1||
-     (b!==player&&(!able(b)||b.enemy!==a))){
+     (b!==player&&!b.online&&(!able(b)||b.enemy!==a))){
    withdraw(a,time,a.health<=35||a.border!==a.territory)
    return true
   }
@@ -119,5 +120,8 @@ export function disputes(groups,trees,path,idle,move,player,flash){
   }
   return true
  }
- return {start,update,act}
+ return {start,update,act,hit(a,time,others){
+  const victim=fighters.concat(others).filter(b=>a!==b&&connects(a,b)).sort((b,c)=>gap(b.p,a.p)-gap(c.p,a.p))[0]
+  if(victim)hurt(victim,a,time)
+ }}
 }

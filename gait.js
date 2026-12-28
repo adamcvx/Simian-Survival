@@ -1,5 +1,5 @@
-import {Vector3 as V,Quaternion} from '@babylonjs/core/Maths/math.vector'
-import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
+import {Vector3 as V,Quaternion} from '@babylonjs/core/Maths/math.vector.js'
+import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js'
 
 const {sin,cos,atan2,PI,exp,min,max}=Math
 const tau=PI*2, down=new V(0,-1,0), pivot=new V(0,12,0)

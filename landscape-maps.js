@@ -1,5 +1,5 @@
-import {RawTexture} from '@babylonjs/core/Materials/Textures/rawTexture'
-import {Texture} from '@babylonjs/core/Materials/Textures/texture'
+import {RawTexture} from '@babylonjs/core/Materials/Textures/rawTexture.js'
+import {Texture} from '@babylonjs/core/Materials/Textures/texture.js'
 
 // Same normalized tile layout as the pixel atlas, with 256px material tiles.
 // Local noise never consumes world generation state.

@@ -1,5 +1,5 @@
-import {RawTexture} from '@babylonjs/core/Materials/Textures/rawTexture'
-import {Texture} from '@babylonjs/core/Materials/Textures/texture'
+import {RawTexture} from '@babylonjs/core/Materials/Textures/rawTexture.js'
+import {Texture} from '@babylonjs/core/Materials/Textures/texture.js'
 // Eight 128px tiles, four across. One atlas shared by terrain and animated parts.
 export const atlasWidth=512,atlasHeight=256
 // Deterministic, independent from the terrain RNG.
