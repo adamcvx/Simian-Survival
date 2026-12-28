@@ -1,0 +1,20 @@
+{
+  "name": "simian-survival",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node play.mjs",
+    "dev": "node play.mjs --server",
+    "build": "vite build",
+    "test": "node skills.test.mjs && node wildlife.test.mjs && node territory.test.mjs && node gait.test.mjs && node swing.test.mjs && node traversal.test.mjs && node controls.test.mjs"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.40.0",
+    "@netlify/identity": "^2.0.1",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "vite": "8.4.6"
+  }
+}

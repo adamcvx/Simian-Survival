@@ -1,0 +1,12 @@
+node_modules/
+dist/
+test-results/
+.migration-backup/
+
+.env*
+.netlify/
+*.png
+preview-archive/
+chimp*
+*-chimp.*
+*.log

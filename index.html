@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simian Survival</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#193e35;color:#fff4cf;font:600 14px system-ui;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;outline:none}#hud{pointer-events:none;position:fixed;inset:0}
+#prompt,#picker{position:absolute;background:#102820eb;border:1px solid #e2c68975;border-radius:10px;box-shadow:0 3px 0 #13271c66}
+#prompt,#picker{left:50%;transform:translateX(-50%);text-align:center}
+
+#prompt{bottom:90px;padding:10px 18px;color:#ffda8b}#picker{top:15px;display:flex;pointer-events:auto;padding:4px}
+button{background:transparent;color:#f5eccc;border:none;font:inherit;cursor:pointer;padding:9px 14px;border-radius:6px}
+button:hover{background:#365643}button.on{background:#ffcf7a;color:#162e25}
+#dot{width:6px;height:6px;background:#ffefbd;border:1px solid #382d22;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+
+#atlas[hidden]{display:none}#atlas{position:fixed;width:min(74vh,90vw);height:auto;top:49%;left:50%;transform:translate(-50%,-50%);border:4px solid #ffdd94;border-radius:12px;box-shadow:0 10px 60px #10232299}
+#picker{white-space:nowrap}
+#picker button{padding:8px}
+
+
+</style><link rel="stylesheet" href="./survival.css"></head><body>
+<canvas id="world" tabindex="0"></canvas>
+<div id="hud">
+<div id="picker"><button>Z · Capuchin</button><button>X · Gorilla</button><button>C · Orangutan</button><button>V · Chimp</button></div>
+<div hidden id="dot"></div><div id="prompt"></div>
+<canvas id="atlas" width="644" height="644" hidden></canvas><div id="actions" class="combat" aria-label="Survival skills"></div><div id="help">WASD Move · Shift Run · Space Jump · E Grip / Eat · F Take / Drop / Drink · LMB Strike / Throw · M Map · Esc Cursor</div>
+</div>
+<script type="module" src="./game.js"></script></body></html>

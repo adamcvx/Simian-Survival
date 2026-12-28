@@ -1,0 +1,78 @@
+.combat#actions{pointer-events:auto;gap:5px;padding:6px;bottom:36px;display:flex;width:min(610px,96vw);max-width:none;flex-wrap:nowrap;scale:1}
+.combat button{position:relative;min-width:0;margin:0;background:#203837;color:#fff5da;padding:9px 1px 10px;border:1px solid #53635a;display:grid;justify-items:center;gap:5px}
+.combat button:hover,.combat button:focus-visible{background:#345352;border-color:var(--skill)}
+.combat kbd{position:absolute;left:4px;top:4px;padding:1px 4px;font-size:11px}
+.combat canvas{width:48px;height:28px;image-rendering:pixelated}
+.combat strong{font-size:clamp(9px,1.5vw,13px);white-space:normal}
+.combat output{position:absolute;top:11px;font-size:16px;text-align:center;width:auto;text-shadow:0 2px 4px #000}
+.combat .dim canvas{opacity:.24}
+.combat i{position:absolute;bottom:0;left:0;height:3px;background:var(--skill)}
+.combat aside{position:absolute;bottom:113%;display:none;background:#0a2021f5;padding:12px;border:1px solid var(--skill);white-space:normal;width:215px;line-height:1.6;z-index:2;border-radius:5px}
+.combat button:first-child aside{left:0}.combat button:last-of-type aside{right:0}
+.combat button:is(:hover,:focus-visible) aside{display:block}
+#help{position:absolute;bottom:9px;text-align:center;width:100%;font-weight:bold;color:#fff9db;white-space:pre-wrap;text-shadow:0 1px 3px #000,0 0 5px #000;font-size:13px}
+#hud:has(.combat) #prompt{bottom:204px;max-width:96vw;white-space:normal;text-align:center}
+
+@media(max-width:600px){#help{font-size:10px}.combat canvas{width:30px;height:21px;margin-left:12px}.combat kbd{padding:0 2px}#prompt{font-size:12px}}
+
+
+#bars #oxygen[hidden]{display:none}
+#oxygen b{color:#99f6ee;font: bold 13px monospace;width:16px}
+#oxygen output{color:#bafdf7}
+
+#progressPanel,.gaugePair{position:absolute;background:#102626f5;border:1px solid #efd59a70;border-radius:6px;box-shadow:0 2px 0 #091a1f99}
+#growthTrack{display:flex;gap:6px;align-items:end}
+#progressPanel{bottom:calc(100% + 5px);left:-1px;right:-1px;padding:5px 7px 6px;color:#c2d2c4;font:bold 10px/13px 'Trebuchet MS',sans-serif;text-transform:uppercase;letter-spacing:.8px;pointer-events:none}
+#growthTrack .current{color:#ffdb88}
+.growthTicks{display:flex;gap:2px;margin-top:3px}
+.growthTicks>div{flex:1;height:6px;background:linear-gradient(to right,#aecf7a var(--filled),#38514a var(--filled))}
+.current .growthTicks>div{background:linear-gradient(to right,#ffce73 var(--filled),#53634e var(--filled))}
+.adultFlag{align-self:center}
+#reserves{right:calc(100% + 6px)}
+#condition{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px;border-top:1px solid #efd59a38;padding-top:4px}
+#condition>div{color:#ff8277}
+#condition>div+div{color:#ffda65}
+#condition span{float:right;font-variant-numeric:tabular-nums;color:#fff5da;letter-spacing:0}
+.segments{display:flex;gap:2px;margin-top:3px}
+.segments>div{flex:1;height:9px;background:linear-gradient(to right,currentColor var(--filled),#344744 var(--filled));box-shadow:inset 0 1px #ffffff30,inset 0 -2px #0002}
+.gaugePair{bottom:-1px;display:grid;gap:5px;padding:6px}
+#reserves{color:#ffbb62}
+.gaugePair svg{display:block;width:48px}
+#reserves div:last-child{color:#85dfe9}
+.gaugePair div.low{color:#ff7955}
+@media(max-width:760px){
+ .combat#actions{left:calc(50% + 29px);width:min(610px,calc(100vw - 76px))}
+ .gaugePair{padding:4px}
+ .gaugePair svg{width:42px}
+ #progressPanel{font-size:9px;letter-spacing:0}
+ #growthTrack{gap:4px}
+ .growthTicks{gap:1px}
+ #hud:has(.combat) #prompt{bottom:215px}
+}
+@media(max-width:460px){
+ .combat#actions{gap:2px;padding:3px;bottom:46px}
+ .combat button{flex:1;overflow-wrap:anywhere}
+ .combat strong{font-size:9px}
+ #progressPanel{font-size:8px;padding-inline:4px}
+ #growthTrack{gap:3px}
+ #condition{gap:8px}
+}
+
+
+#actions{position:absolute;left:50%;transform:translateX(-50%);background:#102626f5;border:1px solid #efd59a70;border-radius:6px;box-shadow:0 3px #091a1f88}
+.combat button{flex:1;border-radius:3px;align-content:center}
+.combat kbd{background:#102323;border:1px solid #efdbab75;color:#ffda87;border-radius:3px}
+.combat svg.skill{height:28px;width:46px;color:var(--skill)}
+.combat .dim svg.skill{opacity:.22}
+.combat aside{text-align:left;font-size:12px}
+.combat button:nth-child(5) aside{right:0}
+#context{display:flex;justify-content:space-between;gap:5px;color:#ffda87}
+#status{color:#d4e4ce;text-align:right}
+#picker{top:12px;border-radius:6px}
+#prompt{padding:7px 12px;border-radius:5px;width:max-content;max-width:95vw}
+#atlas{z-index:4}
+#help{bottom:8px;font-size:12px}
+@media(max-width:620px){#picker button{font-size:11px;padding:6px}.combat svg.skill{width:32px;margin-left:12px}.combat kbd{font-size:9px}.combat button{font-size:10px}#help{font-size:10px}#context{letter-spacing:0}.combat button:nth-child(n+3) aside{right:0}.combat button:nth-child(2) aside{left:-45px}}
+@media(max-height:540px){#actions.combat{bottom:6px}#help{display:none}#hud:has(.combat) #prompt{bottom:154px}}
+
+#growthTrack{margin-top:5px}#hud:has(.combat) #prompt{bottom:231px}@media(max-height:540px){#hud:has(.combat) #prompt{bottom:181px}}
